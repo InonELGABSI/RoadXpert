@@ -24,7 +24,7 @@ export default defineConfig({
       },
 
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,onnx}'],
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024, // Set to 5 MB
         clientsClaim: true,
@@ -38,9 +38,19 @@ export default defineConfig({
       },
     }),
   ],
+  optimizeDeps: {
+    exclude: ['onnxruntime-web']
+  },
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp'
+    }
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  assetsInclude: ['**/*.wasm', '**/*.onnx'],
 });
