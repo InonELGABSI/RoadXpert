@@ -26,7 +26,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,onnx}'],
         cleanupOutdatedCaches: true,
-        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024, // Set to 5 MB
+        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024, // Set to 30 MB
         clientsClaim: true,
       },
 
