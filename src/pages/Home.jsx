@@ -1,67 +1,59 @@
-import React, { useState, useRef } from "react";
-import cv from "@techstark/opencv-js";
-import { Tensor, InferenceSession } from "onnxruntime-web";
+import React, { useState, useEffect, useRef } from "react";
+import * as tf from "@tensorflow/tfjs";
+import "@tensorflow/tfjs-backend-webgl"; // set backend to webgl
 import Loader from "@/components/ui/Loader/loader";
-import { detectImage } from "@/utils/detect";
-import { download } from "@/utils/download";
+import ButtonHandler from "@/components/ui/btn-handler";
+import { detect, detectVideo } from "@/utils/detect";
 
 const Home = () => {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState({ text: "Loading OpenCV.js", progress: null });
-  const [image, setImage] = useState(null);
-  const inputImage = useRef(null);
+  const [loading, setLoading] = useState({ loading: true, progress: 0 }); // loading state
+  const [model, setModel] = useState({
+    net: null,
+    inputShape: [1, 0, 0, 3],
+  }); // init model & input shape
+
+  // references
   const imageRef = useRef(null);
+  const cameraRef = useRef(null);
+  const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
-  // Configs
-  // const modelName = "yolov8n.onnx";
-  const modelName = "yolo11n-12.onnx";
-  const modelInputShape = [1, 3, 640, 640];
-  const topk = 100;
-  const iouThreshold = 0.45;
-  const scoreThreshold = 0.25;
+  // model configs
+  // const modelName = "yolov8n";
+  const modelName = "yolov11n";
 
-  // wait until opencv.js initialized
-  cv["onRuntimeInitialized"] = async () => {
-    const baseModelURL = `/model`;
+  useEffect(() => {
+    tf.ready().then(async () => {
+      const yolov8 = await tf.loadGraphModel(
+        `${window.location.href}/${modelName}_web_model/model.json`,
+        {
+          onProgress: (fractions) => {
+            setLoading({ loading: true, progress: fractions }); // set loading fractions
+          },
+        }
+      ); // load model
 
-    // create session
-    const arrBufNet = await download(
-      `${baseModelURL}/${modelName}`, // url
-      ["Loading YOLOv8 Segmentation model", setLoading] // logger
-    );
-    const yolov8 = await InferenceSession.create(arrBufNet);
-    const arrBufNMS = await download(
-      `${baseModelURL}/nms-yolov8.onnx`, // url
-      ["Loading NMS model", setLoading] // logger
-    );
-    const nms = await InferenceSession.create(arrBufNMS);
+      // warming up model
+      const dummyInput = tf.ones(yolov8.inputs[0].shape);
+      const warmupResults = yolov8.execute(dummyInput);
 
-    // warmup main model
-    setLoading({ text: "Warming up model...", progress: null });
-    const tensor = new Tensor(
-      "float32",
-      new Float32Array(modelInputShape.reduce((a, b) => a * b)),
-      modelInputShape
-    );
-    await yolov8.run({ images: tensor });
+      setLoading({ loading: false, progress: 1 });
+      setModel({
+        net: yolov8,
+        inputShape: yolov8.inputs[0].shape,
+      }); // set model & input shape
 
-    setSession({ net: yolov8, nms: nms });
-    setLoading(null);
-  };
+      tf.dispose([warmupResults, dummyInput]); // cleanup memory
+    });
+  }, []);
 
   return (
     <div className="App">
-      {loading && (
-        <Loader>
-          {loading.progress ? `${loading.text} - ${loading.progress}%` : loading.text}
-        </Loader>
-      )}
+      {loading.loading && <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>}
       <div className="header">
-        <h1>YOLOv8 Object Detection App</h1>
+        <h1>📷 YOLOv8 Live Detection App</h1>
         <p>
-          YOLOv8 object detection application live on browser powered by{" "}
-          <code>onnxruntime-web</code>
+          YOLOv8 live detection application on browser powered by <code>tensorflow.js</code>
         </p>
         <p>
           Serving : <code className="code">{modelName}</code>
@@ -70,69 +62,26 @@ const Home = () => {
 
       <div className="content">
         <img
-          ref={imageRef}
           src="#"
-          alt=""
-          style={{ display: image ? "block" : "none" }}
-          onLoad={() => {
-            detectImage(
-              imageRef.current,
-              canvasRef.current,
-              session,
-              topk,
-              iouThreshold,
-              scoreThreshold,
-              modelInputShape
-            );
-          }}
+          ref={imageRef}
+          onLoad={() => detect(imageRef.current, model, canvasRef.current)}
         />
-        <canvas
-          id="canvas"
-          width={modelInputShape[2]}
-          height={modelInputShape[3]}
-          ref={canvasRef}
+        <video
+          autoPlay
+          muted
+          ref={cameraRef}
+          onPlay={() => detectVideo(cameraRef.current, model, canvasRef.current)}
         />
+        <video
+          autoPlay
+          muted
+          ref={videoRef}
+          onPlay={() => detectVideo(videoRef.current, model, canvasRef.current)}
+        />
+        <canvas width={model.inputShape[1]} height={model.inputShape[2]} ref={canvasRef} />
       </div>
 
-      <input
-        type="file"
-        ref={inputImage}
-        accept="image/*"
-        style={{ display: "none" }}
-        onChange={(e) => {
-          // handle next image to detect
-          if (image) {
-            URL.revokeObjectURL(image);
-            setImage(null);
-          }
-
-          const url = URL.createObjectURL(e.target.files[0]); // create image url
-          imageRef.current.src = url; // set image source
-          setImage(url);
-        }}
-      />
-      <div className="btn-container">
-        <button
-          onClick={() => {
-            inputImage.current.click();
-          }}
-        >
-          Open local image
-        </button>
-        {image && (
-          /* show close btn when there is image */
-          <button
-            onClick={() => {
-              inputImage.current.value = "";
-              imageRef.current.src = "#";
-              URL.revokeObjectURL(image);
-              setImage(null);
-            }}
-          >
-            Close image
-          </button>
-        )}
-      </div>
+      <ButtonHandler imageRef={imageRef} cameraRef={cameraRef} videoRef={videoRef} />
     </div>
   );
 };

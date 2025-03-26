@@ -1,103 +1,117 @@
-import cv from "@techstark/opencv-js";
-import { Tensor } from "onnxruntime-web";
+import * as tf from "@tensorflow/tfjs";
 import { renderBoxes } from "./renderBox";
+import labels from "./labels.json";
+
+const numClass = labels.length;
 
 /**
- * Detect Image
- * @param {HTMLImageElement} image Image to detect
- * @param {HTMLCanvasElement} canvas canvas to draw boxes
- * @param {ort.InferenceSession} session YOLOv8 onnxruntime session
- * @param {Number} topk Integer representing the maximum number of boxes to be selected per class
- * @param {Number} iouThreshold Float representing the threshold for deciding whether boxes overlap too much with respect to IOU
- * @param {Number} scoreThreshold Float representing the threshold for deciding when to remove boxes based on score
- * @param {Number[]} inputShape model input shape. Normally in YOLO model [batch, channels, width, height]
+ * Preprocess image / frame before forwarded into the model
+ * @param {HTMLVideoElement|HTMLImageElement} source
+ * @param {Number} modelWidth
+ * @param {Number} modelHeight
+ * @returns input tensor, xRatio and yRatio
  */
-export const detectImage = async (
-  image,
-  canvas,
-  session,
-  topk,
-  iouThreshold,
-  scoreThreshold,
-  inputShape
-) => {
-  const [modelWidth, modelHeight] = inputShape.slice(2);
-  const [input, xRatio, yRatio] = preprocessing(image, modelWidth, modelHeight);
+const preprocess = (source, modelWidth, modelHeight) => {
+  let xRatio, yRatio; // ratios for boxes
 
-  const tensor = new Tensor("float32", input.data32F, inputShape); // to ort.Tensor
-  const config = new Tensor(
-    "float32",
-    new Float32Array([
-      topk, // topk per class
-      iouThreshold, // iou threshold
-      scoreThreshold, // score threshold
-    ])
-  ); // nms config tensor
-  const { output0 } = await session.net.run({ images: tensor }); // run session and get output layer
-  const { selected } = await session.nms.run({ detection: output0, config: config }); // perform nms and filter boxes
+  const input = tf.tidy(() => {
+    const img = tf.browser.fromPixels(source);
 
-  const boxes = [];
+    // padding image to square => [n, m] to [n, n], n > m
+    const [h, w] = img.shape.slice(0, 2); // get source width and height
+    const maxSize = Math.max(w, h); // get max size
+    const imgPadded = img.pad([
+      [0, maxSize - h], // padding y [bottom only]
+      [0, maxSize - w], // padding x [right only]
+      [0, 0],
+    ]);
 
-  // looping through output
-  for (let idx = 0; idx < selected.dims[1]; idx++) {
-    const data = selected.data.slice(idx * selected.dims[2], (idx + 1) * selected.dims[2]); // get rows
-    const box = data.slice(0, 4);
-    const scores = data.slice(4); // classes probability scores
-    const score = Math.max(...scores); // maximum probability scores
-    const label = scores.indexOf(score); // class id of maximum probability scores
+    xRatio = maxSize / w; // update xRatio
+    yRatio = maxSize / h; // update yRatio
 
-    const [x, y, w, h] = [
-      (box[0] - 0.5 * box[2]) * xRatio, // upscale left
-      (box[1] - 0.5 * box[3]) * yRatio, // upscale top
-      box[2] * xRatio, // upscale width
-      box[3] * yRatio, // upscale height
-    ]; // keep boxes in maxSize range
+    return tf.image
+      .resizeBilinear(imgPadded, [modelWidth, modelHeight]) // resize frame
+      .div(255.0) // normalize
+      .expandDims(0); // add batch
+  });
 
-    boxes.push({
-      label: label,
-      probability: score,
-      bounding: [x, y, w, h], // upscale box
-    }); // update boxes to draw later
-  }
-
-  renderBoxes(canvas, boxes); // Draw boxes
-  input.delete(); // delete unused Mat
+  return [input, xRatio, yRatio];
 };
 
 /**
- * Preprocessing image
- * @param {HTMLImageElement} source image source
- * @param {Number} modelWidth model input width
- * @param {Number} modelHeight model input height
- * @return preprocessed image and configs
+ * Function run inference and do detection from source.
+ * @param {HTMLImageElement|HTMLVideoElement} source
+ * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
+ * @param {HTMLCanvasElement} canvasRef canvas reference
+ * @param {VoidFunction} callback function to run after detection process
  */
-const preprocessing = (source, modelWidth, modelHeight) => {
-  const mat = cv.imread(source); // read from img tag
-  const matC3 = new cv.Mat(mat.rows, mat.cols, cv.CV_8UC3); // new image matrix
-  cv.cvtColor(mat, matC3, cv.COLOR_RGBA2BGR); // RGBA to BGR
+export const detect = async (source, model, canvasRef, callback = () => {}) => {
+  const [modelWidth, modelHeight] = model.inputShape.slice(1, 3); // get model width and height
 
-  // padding image to [n x n] dim
-  const maxSize = Math.max(matC3.rows, matC3.cols); // get max size from width and height
-  const xPad = maxSize - matC3.cols, // set xPadding
-    xRatio = maxSize / matC3.cols; // set xRatio
-  const yPad = maxSize - matC3.rows, // set yPadding
-    yRatio = maxSize / matC3.rows; // set yRatio
-  const matPad = new cv.Mat(); // new mat for padded image
-  cv.copyMakeBorder(matC3, matPad, 0, yPad, 0, xPad, cv.BORDER_CONSTANT); // padding black
+  tf.engine().startScope(); // start scoping tf engine
+  const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight); // preprocess image
 
-  const input = cv.blobFromImage(
-    matPad,
-    1 / 255.0, // normalize
-    new cv.Size(modelWidth, modelHeight), // resize to model input size
-    new cv.Scalar(0, 0, 0),
-    true, // swapRB
-    false // crop
-  ); // preprocessing image matrix
+  const res = model.net.execute(input); // inference model
+  const transRes = res.transpose([0, 2, 1]); // transpose result [b, det, n] => [b, n, det]
+  const boxes = tf.tidy(() => {
+    const w = transRes.slice([0, 0, 2], [-1, -1, 1]); // get width
+    const h = transRes.slice([0, 0, 3], [-1, -1, 1]); // get height
+    const x1 = tf.sub(transRes.slice([0, 0, 0], [-1, -1, 1]), tf.div(w, 2)); // x1
+    const y1 = tf.sub(transRes.slice([0, 0, 1], [-1, -1, 1]), tf.div(h, 2)); // y1
+    return tf
+      .concat(
+        [
+          y1,
+          x1,
+          tf.add(y1, h), //y2
+          tf.add(x1, w), //x2
+        ],
+        2
+      )
+      .squeeze();
+  }); // process boxes [y1, x1, y2, x2]
 
-  // release mat opencv
-  mat.delete();
-  matC3.delete();
-  matPad.delete();
+  const [scores, classes] = tf.tidy(() => {
+    // class scores
+    const rawScores = transRes.slice([0, 0, 4], [-1, -1, numClass]).squeeze(0); // #6 only squeeze axis 0 to handle only 1 class models
+    return [rawScores.max(1), rawScores.argMax(1)];
+  }); // get max scores and classes index
 
-  return [input, xRatio, yRatio];
+  const nms = await tf.image.nonMaxSuppressionAsync(boxes, scores, 500, 0.45, 0.2); // NMS to filter boxes
+
+  const boxes_data = boxes.gather(nms, 0).dataSync(); // indexing boxes by nms index
+  const scores_data = scores.gather(nms, 0).dataSync(); // indexing scores by nms index
+  const classes_data = classes.gather(nms, 0).dataSync(); // indexing classes by nms index
+
+  renderBoxes(canvasRef, boxes_data, scores_data, classes_data, [xRatio, yRatio]); // render boxes
+  tf.dispose([res, transRes, boxes, scores, classes, nms]); // clear memory
+
+  callback();
+
+  tf.engine().endScope(); // end of scoping
+};
+
+/**
+ * Function to detect video from every source.
+ * @param {HTMLVideoElement} vidSource video source
+ * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
+ * @param {HTMLCanvasElement} canvasRef canvas reference
+ */
+export const detectVideo = (vidSource, model, canvasRef) => {
+  /**
+   * Function to detect every frame from video
+   */
+  const detectFrame = async () => {
+    if (vidSource.videoWidth === 0 && vidSource.srcObject === null) {
+      const ctx = canvasRef.getContext("2d");
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // clean canvas
+      return; // handle if source is closed
+    }
+
+    detect(vidSource, model, canvasRef, () => {
+      requestAnimationFrame(detectFrame); // get another frame
+    });
+  };
+
+  detectFrame(); // initialize to detect every frame
 };

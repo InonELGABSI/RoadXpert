@@ -1,6 +1,7 @@
 .App {
-  height: 100vh;
+  height: 100%;
   padding: 0 10px;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -27,6 +28,15 @@
 }
 
 .content > img {
+  display: none;
+  width: 100%;
+  max-width: 720px;
+  max-height: 500px;
+  border-radius: 10px;
+}
+
+.content > video {
+  display: none;
   width: 100%;
   max-width: 720px;
   max-height: 500px;
