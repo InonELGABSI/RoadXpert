@@ -1,0 +1,70 @@
+import React, { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "../ui/button";
+import { Webcam } from "@/utils/webcam";
+import { detectVideo } from "@/utils/detect";
+
+const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
+  const [open, setOpen] = useState(false);
+  const webcam = new Webcam();
+  const WebcamRef = React.useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      const timer = setTimeout(() => {
+        if (cameraRef.current) {
+          webcam.open(cameraRef.current);
+        }
+      }, 100); // עיכוב של 100ms - אפשר להתנסות בערכים שונים
+      return () => clearTimeout(timer);
+    } else {
+      if (cameraRef.current) {
+        webcam.close(cameraRef.current);
+      }
+    }
+  }, [open, cameraRef, webcam]);
+  
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button>Open Webcam</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <video
+          autoPlay
+          muted
+          playsInline
+          webkit-playsinline="true"
+          style={{
+            width: "100%",
+            height: "auto",
+            objectFit: "cover",
+            pointerEvents: "none",
+          }}
+          ref={cameraRef}
+          onPlay={() =>
+            detectVideo(cameraRef.current, model, WebcamRef.current)
+          }
+        />
+
+        <canvas
+          ref={WebcamRef}
+          width={model.inputShape[1]}
+          height={model.inputShape[2]}
+          // Overlay the canvas on top of the video:
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            pointerEvents: "none",
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default WebcamDialog;

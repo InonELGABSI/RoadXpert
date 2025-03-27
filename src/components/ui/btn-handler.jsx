@@ -1,8 +1,17 @@
 import { useState, useRef } from "react";
 import { Webcam } from "@/utils/webcam";
 import { Button } from "./button";
+import WebcamDialog from "../WebcamDialog/WebcamDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
+const ButtonHandler = ({ imageRef, cameraRef, videoRef, model, canvasRef }) => {
   const [streaming, setStreaming] = useState(null); // streaming state
   const inputImageRef = useRef(null); // video input reference
   const inputVideoRef = useRef(null); // video input reference
@@ -30,6 +39,25 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
     videoRef.current.style.display = "none"; // hide video
   };
 
+  const WebcamHandler = () => {
+    if (streaming === null || streaming === "image") {
+      // closing image streaming
+      if (streaming === "image") closeImage();
+      webcam.open(cameraRef.current); // open webcam
+      // cameraRef.current.style.display = "block"; // show camera
+      setStreaming("camera"); // set streaming to camera
+    }
+    // closing video streaming
+    else if (streaming === "camera") {
+      webcam.close(cameraRef.current);
+      // cameraRef.current.style.display = "none";
+      setStreaming(null);
+    } else
+      alert(
+        `Can't handle more than 1 stream\nCurrently streaming : ${streaming}`
+      ); // if streaming video
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Image Handler */}
@@ -51,7 +79,10 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
           if (streaming === null) inputImageRef.current.click();
           // closing image streaming
           else if (streaming === "image") closeImage();
-          else alert(`Can't handle more than 1 stream\nCurrently streaming : ${streaming}`); // if streaming video or webcam
+          else
+            alert(
+              `Can't handle more than 1 stream\nCurrently streaming : ${streaming}`
+            ); // if streaming video or webcam
         }}
       >
         {streaming === "image" ? "Close" : "Open"} Image
@@ -75,19 +106,22 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
       <Button
         onClick={() => {
           // if not streaming
-          if (streaming === null || streaming === "image") inputVideoRef.current.click();
+          if (streaming === null || streaming === "image")
+            inputVideoRef.current.click();
           // closing video streaming
           else if (streaming === "video") closeVideo();
-          else alert(`Can't handle more than 1 stream\nCurrently streaming : ${streaming}`); // if streaming webcam
+          else
+            alert(
+              `Can't handle more than 1 stream\nCurrently streaming : ${streaming}`
+            ); // if streaming webcam
         }}
       >
         {streaming === "video" ? "Close" : "Open"} Video
-        </Button>
+      </Button>
 
       {/* Webcam Handler */}
-      <Button
+      {/* <Button
         onClick={() => {
-          // if not streaming
           if (streaming === null || streaming === "image") {
             // closing image streaming
             if (streaming === "image") closeImage();
@@ -100,11 +134,17 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
             webcam.close(cameraRef.current);
             cameraRef.current.style.display = "none";
             setStreaming(null);
-          } else alert(`Can't handle more than 1 stream\nCurrently streaming : ${streaming}`); // if streaming video
+          } else
+            alert(
+              `Can't handle more than 1 stream\nCurrently streaming : ${streaming}`
+            ); // if streaming video
         }}
       >
         {streaming === "camera" ? "Close" : "Open"} Webcam
-      </Button>
+      </Button> */}
+
+      {/* Webcam Dialog */}
+      <WebcamDialog cameraRef={cameraRef} model={model} canvasRef={canvasRef} />
     </div>
   );
 };
