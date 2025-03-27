@@ -50,8 +50,19 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
 
   tf.engine().startScope(); // start scoping tf engine
   const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight); // preprocess image
+  
+  // === Performance measurement start ===
+  const inferenceStartTime = performance.now();
+  const res = model.net.execute(input); // run inference
 
-  const res = model.net.execute(input); // inference model
+  // Ensure the inference is complete (force sync computation)
+  await res.data(); 
+  const inferenceEndTime = performance.now();
+  const inferenceTime = inferenceEndTime - inferenceStartTime;
+  console.log(`Inference runtime: ${inferenceTime.toFixed(2)} ms`);
+  console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
+  // === Performance measurement end ===
+
   const transRes = res.transpose([0, 2, 1]); // transpose result [b, det, n] => [b, n, det]
   const boxes = tf.tidy(() => {
     const w = transRes.slice([0, 0, 2], [-1, -1, 1]); // get width
@@ -98,20 +109,32 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
  * @param {HTMLCanvasElement} canvasRef canvas reference
  */
 export const detectVideo = (vidSource, model, canvasRef) => {
+  let lastFrameTime = performance.now(); // Initialize the timestamp
+
   /**
    * Function to detect every frame from video
    */
   const detectFrame = async () => {
+    // Check if the video source is active
     if (vidSource.videoWidth === 0 && vidSource.srcObject === null) {
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // clean canvas
-      return; // handle if source is closed
+      return;
     }
 
+    // Calculate FPS
+    const currentTime = performance.now();
+    const delta = currentTime - lastFrameTime;
+    const fps = 1000 / delta; // convert milliseconds to frames per second
+    lastFrameTime = currentTime;
+    console.log(`FPS: ${fps.toFixed(2)}`);
+
+    // Run detection and request the next frame
     detect(vidSource, model, canvasRef, () => {
-      requestAnimationFrame(detectFrame); // get another frame
+      requestAnimationFrame(detectFrame);
     });
   };
 
   detectFrame(); // initialize to detect every frame
 };
+
