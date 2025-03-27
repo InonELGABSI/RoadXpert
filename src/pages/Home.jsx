@@ -4,6 +4,7 @@ import "@tensorflow/tfjs-backend-webgl"; // set backend to webgl
 import Loader from "@/components/ui/Loader/loader";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { detect, detectVideo } from "@/utils/detect";
+import "./Home.css";
 
 const Home = () => {
   const [loading, setLoading] = useState({ loading: true, progress: 0 }); // loading state
@@ -47,20 +48,45 @@ const Home = () => {
     });
   }, []);
 
+  if (loading.loading)
+    return (
+      <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
+    );
+
   return (
     <div className="App">
-      {loading.loading && (
-        <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
-      )}
-      <div className="header">
-        <h1>📷 YOLOv8 Live Detection App</h1>
-        <p>
-          YOLOv8 live detection application on browser powered by{" "}
-          <code>tensorflow.js</code>
+      <div className="mx-auto text-center">
+        <div className="mt-4 text-4xl tracking-in-contract-bck">RoadXpert</div>
+        <p className="text-lg">Ride Safe, Drive Safe, Stay Safe. </p>
+        <p className="mt-12">
+          Current Model: <code className="code">{modelName}</code>
         </p>
-        <p>
-          Serving : <code className="code">{modelName}</code>
-        </p>
+      </div>
+
+      <div>
+        <div className="flex gap-4">
+          <div
+            style={{
+              width: "60px",
+              height: "60px",
+              backgroundColor: "black",
+            }}
+          ></div>
+          <div
+            style={{
+              width: "60px",
+              height: "60px",
+              backgroundColor: "black",
+            }}
+          ></div>
+          <div
+            style={{
+              width: "60px",
+              height: "60px",
+              backgroundColor: "black",
+            }}
+          ></div>
+        </div>
       </div>
 
       <div className="content">
@@ -70,7 +96,6 @@ const Home = () => {
           ref={imageRef}
           onLoad={() => detect(imageRef.current, model, canvasRef.current)}
         />
-
         {/* Upload Video Canvas */}
         <video
           autoPlay
@@ -120,12 +145,13 @@ const Home = () => {
           }}
         />
       </div>
-
-      <ButtonHandler
-        imageRef={imageRef}
-        cameraRef={cameraRef}
-        videoRef={videoRef}
-      />
+      <div className="mt-10">
+        <ButtonHandler
+          imageRef={imageRef}
+          cameraRef={cameraRef}
+          videoRef={videoRef}
+        />
+      </div>
     </div>
   );
 };

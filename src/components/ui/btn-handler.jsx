@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { Webcam } from "@/utils/webcam";
+import { Button } from "./button";
 
 const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
   const [streaming, setStreaming] = useState(null); // streaming state
@@ -30,7 +31,7 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
   };
 
   return (
-    <div className="btn-container">
+    <div className="flex flex-col gap-6">
       {/* Image Handler */}
       <input
         type="file"
@@ -44,7 +45,7 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
         }}
         ref={inputImageRef}
       />
-      <button
+      <Button
         onClick={() => {
           // if not streaming
           if (streaming === null) inputImageRef.current.click();
@@ -54,7 +55,7 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
         }}
       >
         {streaming === "image" ? "Close" : "Open"} Image
-      </button>
+      </Button>
 
       {/* Video Handler */}
       <input
@@ -71,7 +72,7 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
         }}
         ref={inputVideoRef}
       />
-      <button
+      <Button
         onClick={() => {
           // if not streaming
           if (streaming === null || streaming === "image") inputVideoRef.current.click();
@@ -81,10 +82,10 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
         }}
       >
         {streaming === "video" ? "Close" : "Open"} Video
-      </button>
+        </Button>
 
       {/* Webcam Handler */}
-      <button
+      <Button
         onClick={() => {
           // if not streaming
           if (streaming === null || streaming === "image") {
@@ -103,7 +104,7 @@ const ButtonHandler = ({ imageRef, cameraRef, videoRef }) => {
         }}
       >
         {streaming === "camera" ? "Close" : "Open"} Webcam
-      </button>
+      </Button>
     </div>
   );
 };
