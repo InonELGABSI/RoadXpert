@@ -5,12 +5,15 @@ import Loader from "@/components/ui/Loader/loader";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { detect, detectVideo } from "@/utils/detect";
 import "./Home.css";
+import { SelectModel } from "@/components/ui/combobox";
+import { models } from "@/utils/models";
 
 const Home = () => {
   const [loading, setLoading] = useState({ loading: true, progress: 0 }); // loading state
   const [model, setModel] = useState({
     net: null,
     inputShape: [1, 0, 0, 3],
+    name: "yolov11n",
   }); // init model & input shape
 
   // references
@@ -20,12 +23,11 @@ const Home = () => {
   const canvasRef = useRef(null);
 
   // model configs
-  // const modelName = "yolov8n";
-  const modelName = "yolov11n";
+  const modelName = model.name;
 
   useEffect(() => {
     tf.ready().then(async () => {
-      const yolov8 = await tf.loadGraphModel(
+      const yolo = await tf.loadGraphModel(
         `${window.location.href}/${modelName}_web_model/model.json`,
         {
           onProgress: (fractions) => {
@@ -35,18 +37,19 @@ const Home = () => {
       ); // load model
 
       // warming up model
-      const dummyInput = tf.ones(yolov8.inputs[0].shape);
-      const warmupResults = yolov8.execute(dummyInput);
+      const dummyInput = tf.ones(yolo.inputs[0].shape);
+      const warmupResults = yolo.execute(dummyInput);
 
       setLoading({ loading: false, progress: 1 });
       setModel({
-        net: yolov8,
-        inputShape: yolov8.inputs[0].shape,
-      }); // set model & input shape
+        net: yolo,
+        inputShape: yolo.inputs[0].shape,
+        name: modelName,
+      });
 
       tf.dispose([warmupResults, dummyInput]); // cleanup memory
     });
-  }, []);
+  }, [model.name]);
 
   if (loading.loading)
     return (
@@ -54,38 +57,13 @@ const Home = () => {
     );
 
   return (
-    <div className="App">
+    <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
       <div className="mx-auto text-center">
         <div className="mt-4 text-4xl tracking-in-contract-bck">RoadXpert</div>
         <p className="text-lg">Ride Safe, Drive Safe, Stay Safe. </p>
-        <p className="mt-12">
-          Current Model: <code className="code">{modelName}</code>
-        </p>
-      </div>
-
-      <div>
-        <div className="flex gap-4">
-          <div
-            style={{
-              width: "60px",
-              height: "60px",
-              backgroundColor: "black",
-            }}
-          ></div>
-          <div
-            style={{
-              width: "60px",
-              height: "60px",
-              backgroundColor: "black",
-            }}
-          ></div>
-          <div
-            style={{
-              width: "60px",
-              height: "60px",
-              backgroundColor: "black",
-            }}
-          ></div>
+        <div className="flex flex-col items-center gap-3 my-8">
+          <p className="text-xl">Select Model:</p>
+          <SelectModel model={model} setModel={setModel}/>
         </div>
       </div>
 
@@ -145,6 +123,8 @@ const Home = () => {
           }}
         />
       </div>
+
+      {/* Buttons */}
       <div className="mt-10">
         <ButtonHandler
           imageRef={imageRef}
