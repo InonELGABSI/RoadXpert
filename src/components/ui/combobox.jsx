@@ -19,7 +19,7 @@ import {
 
 import { models } from "@/utils/models";
 
-export function SelectModel({ model, setModel }) {
+export function SelectModel({ model, setModelName }) {
   const [open, setOpen] = React.useState(false);
   const [value, setValue] = React.useState(model.name);
 
@@ -33,7 +33,7 @@ export function SelectModel({ model, setModel }) {
           className="w-[200px] justify-between"
         >
           {value
-            ? models.find((model) => model.value === value)?.label
+            ? models.find((m) => m.value === value)?.label
             : "Select Model..."}
           <ChevronsUpDown className="opacity-50" />
         </Button>
@@ -44,21 +44,21 @@ export function SelectModel({ model, setModel }) {
           <CommandList>
             <CommandEmpty>No model found.</CommandEmpty>
             <CommandGroup>
-              {models.map((model) => (
+              {models.map((m) => (
                 <CommandItem
-                  key={model.value}
-                  value={model.value}
+                  key={m.value}
+                  value={m.value}
                   onSelect={(currentValue) => {
                     setValue(currentValue === value ? "" : currentValue);
                     setOpen(false);
-                    setModel((prev) => ({ ...prev, name: currentValue })); // עדכון הסטייט
+                    setModelName(currentValue);
                   }}
                 >
-                  {model.label}
+                  {m.label}
                   <Check
                     className={cn(
                       "ml-auto",
-                      value === model.value ? "opacity-100" : "opacity-0"
+                      value === m.value ? "opacity-100" : "opacity-0"
                     )}
                   />
                 </CommandItem>

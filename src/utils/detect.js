@@ -8,7 +8,7 @@ const loadedLabelsCache = {};
 
 const getLabels = async (modelName) => {
   if (!loadedLabelsCache[modelName]) {
-    const url = `${window.location.href}/${modelName}_web_model/labels.json`;
+    const url = `/${modelName}_web_model/labels.json`;
     loadedLabelsCache[modelName] = await fetch(url).then((res) => res.json());
   }
   return loadedLabelsCache[modelName];
@@ -56,7 +56,6 @@ const preprocess = (source, modelWidth, modelHeight) => {
 export const detect = async (source, model, canvasRef, callback = () => {}) => {
   // טוענים את התוויות בהתאם לשם המודל
   const labels = await getLabels(model.name);
-  console.log(labels);
   const numClass = labels.length;
 
   const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
@@ -124,10 +123,17 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
  * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
  * @param {HTMLCanvasElement} canvasRef canvas reference
  */
-export const detectVideo = (vidSource, model, canvasRef) => {
+export const detectVideo = (vidSource, model, canvasRef, activeRef) => {
   let lastFrameTime = performance.now();
 
   const detectFrame = async () => {
+    // בדיקה אם המודל לא מופעל – אם כן, מנקים את הקנבס ומפסיקים
+    if (!activeRef.current) {
+      const ctx = canvasRef.getContext("2d");
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      return;
+    }
+
     if (vidSource.videoWidth === 0 && vidSource.srcObject === null) {
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -140,6 +146,7 @@ export const detectVideo = (vidSource, model, canvasRef) => {
     lastFrameTime = currentTime;
     console.log(`FPS: ${fps.toFixed(2)}`);
 
+    // הפעלת הזיהוי על הפריים הנוכחי, ובהמשך ממשיכים בלולאה
     detect(vidSource, model, canvasRef, () => {
       requestAnimationFrame(detectFrame);
     });
@@ -147,3 +154,4 @@ export const detectVideo = (vidSource, model, canvasRef) => {
 
   detectFrame();
 };
+
