@@ -6,7 +6,15 @@ import ButtonHandler from "@/components/ui/btn-handler";
 import { detect, detectVideo } from "@/utils/detect";
 import "./Home.css";
 import { SelectModel } from "@/components/ui/combobox";
-import { models } from "@/utils/models";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import WebcamDialog from "@/components/WebcamDialog/WebcamDialog";
 
 const Home = () => {
   const [loading, setLoading] = useState({ loading: true, progress: 0 }); // loading state
@@ -18,8 +26,8 @@ const Home = () => {
 
   // references
   const imageRef = useRef(null);
-  const cameraRef = useRef(null);
   const videoRef = useRef(null);
+  const cameraRef = useRef(null);
   const canvasRef = useRef(null);
 
   // model configs
@@ -63,7 +71,7 @@ const Home = () => {
         <p className="text-lg">Ride Safe, Drive Safe, Stay Safe. </p>
         <div className="flex flex-col items-center gap-3 my-8">
           <p className="text-xl">Select Model:</p>
-          <SelectModel model={model} setModel={setModel}/>
+          <SelectModel model={model} setModel={setModel} />
         </div>
       </div>
 
@@ -108,6 +116,7 @@ const Home = () => {
             detectVideo(cameraRef.current, model, canvasRef.current)
           }
         />
+
         <canvas
           ref={canvasRef}
           width={model.inputShape[1]}
@@ -128,8 +137,10 @@ const Home = () => {
       <div className="mt-10">
         <ButtonHandler
           imageRef={imageRef}
-          cameraRef={cameraRef}
           videoRef={videoRef}
+          cameraRef={cameraRef}
+          model={model}
+          canvasRef={canvasRef}
         />
       </div>
     </div>
