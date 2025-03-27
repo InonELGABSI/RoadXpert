@@ -1,0 +1,108 @@
+import React, { useRef } from "react";
+import ButtonHandler from "@/components/ui/btn-handler";
+import { Button } from "@/components/ui/button";
+import { SelectModel } from "@/components/ui/combobox";
+import Loader from "@/components/ui/Loader/loader";
+import { detect, detectVideo } from "@/utils/detect";
+import useLoadModel from "@/hooks/useLoadModel";
+import { useNavigate } from "react-router";
+
+const Home = () => {
+  const { model, loading, setModelName } = useLoadModel("yolov11n");
+  const navigate = useNavigate();
+
+  // references
+  const imageRef = useRef(null);
+  const videoRef = useRef(null);
+  const cameraRef = useRef(null);
+  const canvasRef = useRef(null);
+
+  if (loading.loading)
+    return (
+      <Loader>
+        Loading model... {(loading.progress * 100).toFixed(2)}%
+      </Loader>
+    );
+
+  return (
+    <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
+      <div className="flex flex-col items-center gap-3 my-8">
+        <p className="text-xl">Select Model:</p>
+        <SelectModel model={model} setModelName={setModelName} />
+      </div>
+
+      <div className="content">
+        {/* Upload Image Canvas */}
+        <img
+          src="#"
+          ref={imageRef}
+          onLoad={() => detect(imageRef.current, model, canvasRef.current)}
+        />
+        {/* Upload Video Canvas */}
+        <video
+          autoPlay
+          muted
+          playsInline
+          webkit-playsinline="true"
+          style={{
+            width: "100%",
+            height: "auto",
+            objectFit: "cover",
+            pointerEvents: "none",
+          }}
+          ref={videoRef}
+          onPlay={() => detectVideo(videoRef.current, model, canvasRef.current)}
+        />
+        {/* Camera Canvas */}
+        <video
+          autoPlay
+          muted
+          playsInline
+          webkit-playsinline="true"
+          style={{
+            width: "100%",
+            height: "auto",
+            objectFit: "cover",
+            pointerEvents: "none",
+          }}
+          ref={cameraRef}
+          onPlay={() => detectVideo(cameraRef.current, model, canvasRef.current)}
+        />
+        <canvas
+          ref={canvasRef}
+          width={model.inputShape[1]}
+          height={model.inputShape[2]}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            pointerEvents: "none",
+          }}
+        />
+      </div>
+
+      <div className="mt-10">
+        <ButtonHandler
+          imageRef={imageRef}
+          videoRef={videoRef}
+          cameraRef={cameraRef}
+          model={model}
+          canvasRef={canvasRef}
+        />
+      </div>
+
+      <div className="mt-20">
+        <Button
+          className="bg-blue-500 border-white"
+          onClick={() => navigate("/examples")}
+        >
+          Some Examples!
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export default Home;
