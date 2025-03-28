@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "../ui/button";
 import { Webcam } from "@/utils/webcam";
@@ -8,6 +8,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(false);
   const webcam = new Webcam();
   const WebcamRef = React.useRef(null);
+  const detectionActiveRef = useRef(true);
 
   useEffect(() => {
     if (open) {
@@ -23,7 +24,6 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }
     }
   }, [open, cameraRef, webcam]);
-  
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -44,7 +44,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           }}
           ref={cameraRef}
           onPlay={() =>
-            detectVideo(cameraRef.current, model, WebcamRef.current)
+            detectVideo(cameraRef.current, model, WebcamRef.current, detectionActiveRef)
           }
         />
 
