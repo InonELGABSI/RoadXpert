@@ -16,6 +16,8 @@ const Home = () => {
   const videoRef = useRef(null);
   const cameraRef = useRef(null);
   const canvasRef = useRef(null);
+  // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
+  const detectionActiveRef = useRef(true);
 
   if (loading.loading)
     return (
@@ -51,7 +53,14 @@ const Home = () => {
             pointerEvents: "none",
           }}
           ref={videoRef}
-          onPlay={() => detectVideo(videoRef.current, model, canvasRef.current)}
+          onPlay={() =>
+            detectVideo(
+              videoRef.current,
+              model,
+              canvasRef.current,
+              detectionActiveRef
+            )
+          }
         />
         {/* Camera Canvas */}
         <video
@@ -66,7 +75,14 @@ const Home = () => {
             pointerEvents: "none",
           }}
           ref={cameraRef}
-          onPlay={() => detectVideo(cameraRef.current, model, canvasRef.current)}
+          onPlay={() =>
+            detectVideo(
+              cameraRef.current,
+              model,
+              canvasRef.current,
+              detectionActiveRef
+            )
+          }
         />
         <canvas
           ref={canvasRef}
