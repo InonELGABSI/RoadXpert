@@ -3,12 +3,18 @@ import { Switch } from "@/components/ui/switch";
 import { detectVideo } from "@/utils/detect";
 import { Button } from "@/components/ui/button";
 
-const ExampleItem = ({ name, model, videoSrc }) => {
+const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, videoSrc }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [modelWorking, setModelWorking] = useState(false);
   const activeDetectionRef = useRef(false);
+  const [performanceData, setPerformanceData] = useState({
+    fps: 0,
+    frame_runtime: 0,
+    global_frame_runtime: 0,
+  });
 
+  // Start detection if this example is active
   useEffect(() => {
     activeDetectionRef.current = modelWorking;
     if (modelWorking && videoRef.current) {
@@ -17,10 +23,30 @@ const ExampleItem = ({ name, model, videoSrc }) => {
         videoRef.current,
         model,
         canvasRef.current,
-        activeDetectionRef
+        activeDetectionRef,
+        setPerformanceData
       );
     }
   }, [modelWorking, model]);
+
+  // If another example becomes active, this one turns off
+  useEffect(() => {
+    if (activeExampleId !== id && modelWorking) {
+      setModelWorking(false);
+    }
+  }, [activeExampleId, id, modelWorking]);
+
+  const handleSwitchChange = (checked) => {
+    if (checked) {
+      // Activate this example and deactivate others
+      setActiveExampleId(id);
+      setModelWorking(true);
+    } else {
+      // Deactivate this example
+      setActiveExampleId(null);
+      setModelWorking(false);
+    }
+  };
 
   const handleVideoClick = () => {
     if (videoRef.current) {
@@ -35,7 +61,7 @@ const ExampleItem = ({ name, model, videoSrc }) => {
         <Switch
           id="default"
           checked={modelWorking}
-          onCheckedChange={(checked) => setModelWorking(checked)}
+          onCheckedChange={(checked) => handleSwitchChange(checked)}
         />
       </div>
       <div className="relative mb-12">
@@ -53,6 +79,12 @@ const ExampleItem = ({ name, model, videoSrc }) => {
             ref={videoRef}
             src={videoSrc + '#t=0.0001'}
             onClick={handleVideoClick}
+            onEnded={() => {
+              setModelWorking(false);
+              if (activeExampleId === id) {
+                setActiveExampleId(null);
+              }
+            }}
           />
           <canvas
             ref={canvasRef}
@@ -70,6 +102,30 @@ const ExampleItem = ({ name, model, videoSrc }) => {
           />
         </div>
       </div>
+      {modelWorking && (
+        <div className="p-4 border rounded-md bg-background">
+          <div className="flex justify-between mt-2">
+            <span className="text-sm font-medium text-muted-foreground">FPS:</span>
+            <span className="text-sm text-muted-foreground">{performanceData.fps}</span>
+          </div>
+          <div className="flex justify-between mt-2">
+            <span className="text-sm font-medium text-muted-foreground">Frame Runtime:</span>
+            <span className="text-sm text-muted-foreground">{performanceData.frame_runtime} ms</span>
+          </div>
+        </div>
+      )}
+      {performanceData.global_frame_runtime > 0 && !modelWorking && (
+        <div className="p-4 border rounded-md bg-background">
+          <div className="flex justify-between mt-2">
+            <span className="text-sm font-medium text-muted-foreground">Mean FPS:</span>
+            <span className="text-sm text-muted-foreground">{(1000/performanceData.global_frame_runtime).toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between mt-2">
+            <span className="text-sm font-medium text-muted-foreground">Mean Frame Runtime:</span>
+            <span className="text-sm text-muted-foreground">{performanceData.global_frame_runtime} ms</span>
+          </div>
+        </div>
+      )}
     </>
   );
 };

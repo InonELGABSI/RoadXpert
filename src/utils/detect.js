@@ -54,68 +54,77 @@ const preprocess = (source, modelWidth, modelHeight) => {
  * @param {VoidFunction} callback function to run after detection process
  */
 export const detect = async (source, model, canvasRef, callback = () => {}) => {
-  // טוענים את התוויות בהתאם לשם המודל
-  const labels = await getLabels(model.name);
-  const numClass = labels.length;
-
-  const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
+  if (source.paused || source.onended) {
+    callback();
+    return;
+  }
 
   tf.engine().startScope();
-  const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight);
+  try {
+    const labels = await getLabels(model.name);
+    const numClass = labels.length;
 
-  // מדידת ביצועים
-  const inferenceStartTime = performance.now();
-  const res = model.net.execute(input);
-  await res.data();
-  const inferenceEndTime = performance.now();
-  const inferenceTime = inferenceEndTime - inferenceStartTime;
-  console.log(`Inference runtime: ${inferenceTime.toFixed(2)} ms`);
-  console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
+    const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
+    const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight);
 
-  const transRes = res.transpose([0, 2, 1]);
-  const boxes = tf.tidy(() => {
-    const w = transRes.slice([0, 0, 2], [-1, -1, 1]);
-    const h = transRes.slice([0, 0, 3], [-1, -1, 1]);
-    const x1 = tf.sub(transRes.slice([0, 0, 0], [-1, -1, 1]), tf.div(w, 2));
-    const y1 = tf.sub(transRes.slice([0, 0, 1], [-1, -1, 1]), tf.div(h, 2));
-    return tf
-      .concat([y1, x1, tf.add(y1, h), tf.add(x1, w)], 2)
-      .squeeze();
-  });
+    // const inferenceStartTime = performance.now();
+    const res = model.net.execute(input);
+    await res.data();
+    // const inferenceEndTime = performance.now();
+    // console.log(`Inference runtime: ${(inferenceEndTime - inferenceStartTime).toFixed(2)} ms`);
+    // console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
 
-  const [scores, classes] = tf.tidy(() => {
-    const rawScores = transRes
-      .slice([0, 0, 4], [-1, -1, numClass])
-      .squeeze(0);
-    return [rawScores.max(1), rawScores.argMax(1)];
-  });
+    const transRes = res.transpose([0, 2, 1]);
+    const boxes = tf.tidy(() => {
+      const w = transRes.slice([0, 0, 2], [-1, -1, 1]);
+      const h = transRes.slice([0, 0, 3], [-1, -1, 1]);
+      const x1 = tf.sub(transRes.slice([0, 0, 0], [-1, -1, 1]), tf.div(w, 2));
+      const y1 = tf.sub(transRes.slice([0, 0, 1], [-1, -1, 1]), tf.div(h, 2));
+      return tf
+        .concat([y1, x1, tf.add(y1, h), tf.add(x1, w)], 2)
+        .squeeze();
+    });
 
-  const nms = await tf.image.nonMaxSuppressionAsync(
-    boxes,
-    scores,
-    500,
-    0.45,
-    0.2
-  );
+    const [scores, classes] = tf.tidy(() => {
+      const rawScores = transRes
+        .slice([0, 0, 4], [-1, -1, numClass])
+        .squeeze(0);
+      return [rawScores.max(1), rawScores.argMax(1)];
+    });
 
-  const boxes_data = boxes.gather(nms, 0).dataSync();
-  const scores_data = scores.gather(nms, 0).dataSync();
-  const classes_data = classes.gather(nms, 0).dataSync();
+    const nms = await tf.image.nonMaxSuppressionAsync(
+      boxes,
+      scores,
+      500,
+      0.45,
+      0.2
+    );
 
-  // מעבירים את התוויות לפונקציה renderBoxes
-  renderBoxes(
-    canvasRef,
-    boxes_data,
-    scores_data,
-    classes_data,
-    [xRatio, yRatio],
-    labels
-  );
-  tf.dispose([res, transRes, boxes, scores, classes, nms]);
+    // Access data before disposing tensors
+    const boxes_data = boxes.gather(nms, 0).dataSync();
+    const scores_data = scores.gather(nms, 0).dataSync();
+    const classes_data = classes.gather(nms, 0).dataSync();
 
-  callback();
-  tf.engine().endScope();
+    // Render boxes on the canvas
+    renderBoxes(
+      canvasRef,
+      boxes_data,
+      scores_data,
+      classes_data,
+      [xRatio, yRatio],
+      labels
+    );
+
+    // Dispose tensors after data is accessed
+    tf.dispose([res, transRes, boxes, scores, classes, nms]);
+  } catch (error) {
+    console.error("Error during detection:", error);
+  } finally {
+    callback();
+    tf.engine().endScope();
+  }
 };
+
 
 /**
  * Function to detect video from every source.
@@ -123,12 +132,25 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
  * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
  * @param {HTMLCanvasElement} canvasRef canvas reference
  */
-export const detectVideo = (vidSource, model, canvasRef, activeRef) => {
+export const detectVideo = (vidSource, model, canvasRef, activeRef, setPerformanceData = null) => {
   let lastFrameTime = performance.now();
+  let frameCount = 0; // Count frames to average over
+  let runtimeSum = 0; // Sum the delta times for the current batch
+
+  // Global accumulators for all processed frames
+  let totalFrameCount = 0;
+  let totalRuntimeSum = 0;
 
   const detectFrame = async () => {
-    // בדיקה אם המודל לא מופעל – אם כן, מנקים את הקנבס ומפסיקים
+    // If detection is inactive, update the global_frame_runtime once and stop.
     if (!activeRef.current) {
+      if (setPerformanceData && totalFrameCount > 0) {
+        const globalMeanFrameRuntime = totalRuntimeSum / totalFrameCount;
+        setPerformanceData((prev) => ({
+          ...prev,
+          global_frame_runtime: globalMeanFrameRuntime.toFixed(2),
+        }));
+      }
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       return;
@@ -140,13 +162,34 @@ export const detectVideo = (vidSource, model, canvasRef, activeRef) => {
       return;
     }
 
+    // Calculate delta time for the current frame
     const currentTime = performance.now();
     const delta = currentTime - lastFrameTime;
-    const fps = 1000 / delta;
     lastFrameTime = currentTime;
-    console.log(`FPS: ${fps.toFixed(2)}`);
 
-    // הפעלת הזיהוי על הפריים הנוכחי, ובהמשך ממשיכים בלולאה
+    // Accumulate frame runtime for both batch and global averages
+    frameCount++;
+    runtimeSum += delta;
+    totalFrameCount++;
+    totalRuntimeSum += delta;
+
+    // Update performance data every 5 frames (batch average)
+    if (frameCount === 5 && setPerformanceData) {
+      const meanFrameRuntime = runtimeSum / frameCount;
+      const meanFPS = 1000 / meanFrameRuntime;
+
+      setPerformanceData((prev) => ({
+        ...prev,
+        fps: meanFPS.toFixed(2),
+        frame_runtime: meanFrameRuntime.toFixed(2),
+      }));
+
+      // Reset counters for the next batch of frames
+      frameCount = 0;
+      runtimeSum = 0;
+    }
+
+    // Process detection on the current frame and continue the loop
     detect(vidSource, model, canvasRef, () => {
       requestAnimationFrame(detectFrame);
     });
