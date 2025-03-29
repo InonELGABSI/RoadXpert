@@ -4,27 +4,28 @@ import useLoadModel from "@/hooks/useLoadModel";
 import Loader from "@/components/ui/Loader/loader";
 
 const Examples = () => {
-  const { model, loading } = useLoadModel("yolov11n");
-  if (!model.net)
+    const { model, loading } = useLoadModel("yolov11n");
+    if (!model.net)
+        return (
+            <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
+        );
+
+    const videos = ["1.mp4", "2.mp4", "3.mp4"];
+    const videoPath = "/Footage/";
+    const names = ["Night Time", "Day Light", "Afternoon"];
+
     return (
-      <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
+        <div className="max-w-4xl p-6 mx-auto">
+            {videos.map((video, index) => (
+                <ExampleItem
+                    key={index}
+                    name={names[index]}
+                    model={model}
+                    videoSrc={`${videoPath}${video}`}
+                />
+            ))}
+        </div>
     );
-
-  const videos = ["1.mp4", "2.mp4", "3.mp4"];
-  const videoPath = "/Footage/";
-
-  return (
-    <div className="max-w-4xl p-6 mx-auto">
-      {videos.map((video, index) => (
-        <ExampleItem
-          key={index}
-          name={"Day Light"}
-          model={model}
-          videoSrc={`${videoPath}${video}`}
-        />
-      ))}
-    </div>
-  );
 };
 
 export default Examples;

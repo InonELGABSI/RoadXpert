@@ -111,7 +111,7 @@ const Home = () => {
 
       <div className="mt-20">
         <Button
-          className="bg-blue-500 border-white"
+          className="p-5 text-xl bg-blue-500 border-blue-400"
           onClick={() => navigate("/examples")}
         >
           Some Examples!
