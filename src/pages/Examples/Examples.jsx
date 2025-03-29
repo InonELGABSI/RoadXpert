@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import ExampleItem from "./ExampleItem.jsx/ExampleItem";
 import useLoadModel from "@/hooks/useLoadModel";
 import Loader from "@/components/ui/Loader/loader";
 
 const Examples = () => {
   const { model, loading } = useLoadModel("yolov11n");
+  const [activeExampleId, setActiveExampleId] = useState(null);
+
   if (!model.net)
     return (
       <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
@@ -17,7 +19,10 @@ const Examples = () => {
     <div className="max-w-4xl p-6 mx-auto">
       {videos.map((video, index) => (
         <ExampleItem
-          key={index}
+          key={video}
+          id={index}
+          activeExampleId={activeExampleId}
+          setActiveExampleId={setActiveExampleId}
           name={"Day Light"}
           model={model}
           videoSrc={`${videoPath}${video}`}
