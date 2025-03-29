@@ -67,12 +67,12 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
     const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
     const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight);
 
-    const inferenceStartTime = performance.now();
+    // const inferenceStartTime = performance.now();
     const res = model.net.execute(input);
     await res.data();
-    const inferenceEndTime = performance.now();
-    console.log(`Inference runtime: ${(inferenceEndTime - inferenceStartTime).toFixed(2)} ms`);
-    console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
+    // const inferenceEndTime = performance.now();
+    // console.log(`Inference runtime: ${(inferenceEndTime - inferenceStartTime).toFixed(2)} ms`);
+    // console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
 
     const transRes = res.transpose([0, 2, 1]);
     const boxes = tf.tidy(() => {

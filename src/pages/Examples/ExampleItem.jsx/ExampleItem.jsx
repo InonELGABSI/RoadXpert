@@ -104,7 +104,7 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
       </div>
       {modelWorking && (
         <div className="p-4 border rounded-md bg-background">
-          <div className="flex justify-between">
+          <div className="flex justify-between mt-2">
             <span className="text-sm font-medium text-muted-foreground">FPS:</span>
             <span className="text-sm text-muted-foreground">{performanceData.fps}</span>
           </div>
