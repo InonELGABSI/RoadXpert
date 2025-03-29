@@ -6,9 +6,11 @@ import Header from "./components/Header/Header.jsx";
 function App() {
   return (
     <>
-      <Header />
-      <Router />
-      <PWABadge />
+      <div className="App">
+        <Header />
+        <Router />
+        <PWABadge />
+      </div>
     </>
   );
 }

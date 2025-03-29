@@ -12,8 +12,9 @@ const Examples = () => {
       <Loader>Loading model... {(loading.progress * 100).toFixed(2)}%</Loader>
     );
 
-  const videos = ["1.mp4", "2.mp4", "3.mp4"];
-  const videoPath = "/Footage/";
+    const videos = ["1.mp4", "2.mp4", "3.mp4"];
+    const videoPath = "/Footage/";
+    const names = ["Night Time", "Day Light", "Afternoon"];
 
   return (
     <div className="max-w-4xl p-6 mx-auto">
@@ -23,7 +24,7 @@ const Examples = () => {
           id={index}
           activeExampleId={activeExampleId}
           setActiveExampleId={setActiveExampleId}
-          name={"Day Light"}
+          name={names[index]}
           model={model}
           videoSrc={`${videoPath}${video}`}
         />
