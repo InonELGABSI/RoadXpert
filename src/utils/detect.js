@@ -1,9 +1,8 @@
 import * as tf from "@tensorflow/tfjs";
 import { renderBoxes } from "./renderBox";
-// הסר את הייבוא הסטטי של labels
-// import labels from "./labels.json";
+import { voiceAlertOnFrame } from "@/alerts/voiceAlertOnFrame";        // your index.js entry
+import { roiMap }            from "@/alerts/roiMap"; // ROI definitions
 
-// פונקציה לטעינת התוויות כפי שהוגדרה למעלה
 const loadedLabelsCache = {};
 
 const getLabels = async (modelName) => {
@@ -47,11 +46,39 @@ const preprocess = (source, modelWidth, modelHeight) => {
 };
 
 /**
- * Function run inference and do detection from source.
- * @param {HTMLImageElement|HTMLVideoElement} source
- * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
- * @param {HTMLCanvasElement} canvasRef canvas reference
- * @param {VoidFunction} callback function to run after detection process
+ * renderROIs draws ROI polygons (from the roiMap) on the given canvas.
+ */
+function renderROIs(canvasRef, roiMap) {
+  const ctx = canvasRef.getContext("2d");
+
+  Object.keys(roiMap).forEach((objectClass) => {
+    const roi = roiMap[objectClass];
+    if (!roi || !roi.points || roi.points.length < 3) return;
+
+    ctx.save();
+    ctx.strokeStyle = "blue";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    const pts = roi.points;
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.fillStyle = "blue";
+    ctx.font = "16px Arial";
+    ctx.fillText(objectClass, pts[0].x + 5, pts[0].y + 20);
+    ctx.restore();
+  });
+}
+
+/**
+ * The detect function runs inference on an image/video source,
+ * renders bounding boxes, overlays ROIs, and triggers a voice alert if needed.
  */
 export const detect = async (source, model, canvasRef, callback = () => {}) => {
   if (source.paused || source.onended) {
@@ -115,7 +142,30 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
       labels
     );
 
-    // Dispose tensors after data is accessed
+    // 2) overlay ROIs
+    renderROIs(canvasRef, roiMap);
+
+    // 3) build annotation objects for voiceAlertOnFrame
+    const annotations = [];
+    for (let i = 0; i < scores_data.length; i++) {
+      const idx = i * 4;
+      const y1 = boxes_data[idx]     * yRatio;
+      const x1 = boxes_data[idx + 1] * xRatio;
+      const y2 = boxes_data[idx + 2] * yRatio;
+      const x2 = boxes_data[idx + 3] * xRatio;
+      annotations.push({
+        class:  labels[classes_data[i]],
+        x:      x1,
+        y:      y1,
+        width:  x2 - x1,
+        height: y2 - y1,
+      });
+    }
+
+    // 4) voice alerts with the NEW function
+    voiceAlertOnFrame(annotations);
+
+    // clean up
     tf.dispose([res, transRes, boxes, scores, classes, nms]);
   } catch (error) {
     console.error("Error during detection:", error);
