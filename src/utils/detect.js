@@ -1,7 +1,9 @@
 import * as tf from "@tensorflow/tfjs";
 import { renderBoxes } from "./renderBox";
-import { voiceAlertOnFrame } from "@/alerts/voiceAlertOnFrame";        // your index.js entry
 import { roiMap }            from "@/alerts/roiMap"; // ROI definitions
+import { renderFocus } from "./renderFocus";
+import { renderVoiceMessage } from "./renderVoiceMessage";
+import { isUserOnMove } from "@/alerts/userState";
 
 const loadedLabelsCache = {};
 
@@ -132,6 +134,11 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
     const scores_data = scores.gather(nms, 0).dataSync();
     const classes_data = classes.gather(nms, 0).dataSync();
 
+    const ctx = canvasRef.getContext("2d");
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
+    // 2) overlay ROIs
+    renderROIs(canvasRef, roiMap);
+
     // Render boxes on the canvas
     renderBoxes(
       canvasRef,
@@ -141,29 +148,28 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
       [xRatio, yRatio],
       labels
     );
-
-    // 2) overlay ROIs
-    renderROIs(canvasRef, roiMap);
-
-    // 3) build annotation objects for voiceAlertOnFrame
-    const annotations = [];
-    for (let i = 0; i < scores_data.length; i++) {
-      const idx = i * 4;
-      const y1 = boxes_data[idx]     * yRatio;
-      const x1 = boxes_data[idx + 1] * xRatio;
-      const y2 = boxes_data[idx + 2] * yRatio;
-      const x2 = boxes_data[idx + 3] * xRatio;
-      annotations.push({
-        class:  labels[classes_data[i]],
-        x:      x1,
-        y:      y1,
-        width:  x2 - x1,
-        height: y2 - y1,
-      });
+    if (isUserOnMove())
+    {
+      renderFocus(
+        canvasRef,
+        boxes_data,
+        scores_data,
+        classes_data,
+        [xRatio, yRatio],
+        labels
+      );
+  
+      renderVoiceMessage(
+        canvasRef,
+        boxes_data,
+        scores_data,
+        classes_data,
+        [xRatio, yRatio],
+        labels
+      );
     }
 
-    // 4) voice alerts with the NEW function
-    voiceAlertOnFrame(annotations);
+
 
     // clean up
     tf.dispose([res, transRes, boxes, scores, classes, nms]);

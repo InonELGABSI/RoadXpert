@@ -24,6 +24,17 @@ export const roiMap = {
   // …add more ROI shapes here
 };
 
+/* 🔶  Add this snippet ONCE, right after the object literal */
+for (const roi of Object.values(roiMap)) {
+  const xs = roi.points.map(p => p.x);
+  const ys = roi.points.map(p => p.y);
+  roi.bounds = {
+    x1: Math.min(...xs),
+    y1: Math.min(...ys),
+    x2: Math.max(...xs),
+    y2: Math.max(...ys),
+  };
+}
 /**
  * Map each detection class name to one of the ROI keys above.
  */

@@ -1,3 +1,6 @@
+import { isUserEnabledForBox } from "@/alerts/userState";   // NEW import
+
+
 /**
  * Render prediction boxes
  * @param {HTMLCanvasElement} canvasRef - canvas tag reference
@@ -16,7 +19,6 @@ export const renderBoxes = (
   labels
 ) => {
   const ctx = canvasRef.getContext("2d");
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
 
   const colors = new Colors();
 
@@ -31,6 +33,8 @@ export const renderBoxes = (
   for (let i = 0; i < scores_data.length; ++i) {
     // קבלת שם המחלקה מה‑labels הדינאמיים
     const klass = labels[classes_data[i]];
+    if (!isUserEnabledForBox(klass)) continue;
+
     const color = colors.get(classes_data[i]);
     const score = (scores_data[i] * 100).toFixed(1);
 
