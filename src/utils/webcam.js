@@ -1,6 +1,4 @@
-/**
- * Class to handle webcam
- */
+
 export class Webcam {
   /**
    * Open webcam and stream it through video tag.

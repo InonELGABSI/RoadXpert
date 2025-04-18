@@ -1,5 +1,4 @@
-import { isUserEnabledForBox } from "@/alerts/userState";   // NEW import
-
+import { isUserEnabledForBox } from "@/alerts/userState";
 
 /**
  * Render prediction boxes
@@ -31,7 +30,6 @@ export const renderBoxes = (
   ctx.textBaseline = "top";
 
   for (let i = 0; i < scores_data.length; ++i) {
-    // קבלת שם המחלקה מה‑labels הדינאמיים
     const klass = labels[classes_data[i]];
     if (!isUserEnabledForBox(klass)) continue;
 
@@ -46,11 +44,9 @@ export const renderBoxes = (
     const width = x2 - x1;
     const height = y2 - y1;
 
-    // צביעת הריבוע עם שקיפות
     ctx.fillStyle = Colors.hexToRgba(color, 0.2);
     ctx.fillRect(x1, y1, width, height);
 
-    // מסגרת הריבוע
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(
       Math.min(ctx.canvas.width, ctx.canvas.height) / 200,
@@ -58,26 +54,23 @@ export const renderBoxes = (
     );
     ctx.strokeRect(x1, y1, width, height);
 
-    // רקע התווית
     ctx.fillStyle = color;
     const textWidth = ctx.measureText(klass + " - " + score + "%").width;
-    const textHeight = parseInt(font, 10); // בסיס 10
+    const textHeight = parseInt(font, 10); 
     const yText = y1 - (textHeight + ctx.lineWidth);
     ctx.fillRect(
       x1 - 1,
-      yText < 0 ? 0 : yText, // טיפול במצב שהתווית יוצאת מהקנבס
+      yText < 0 ? 0 : yText, 
       textWidth + ctx.lineWidth,
       textHeight + ctx.lineWidth
     );
 
-    // ציור התווית
     ctx.fillStyle = "#ffffff";
     ctx.fillText(klass + " - " + score + "%", x1 - 1, yText < 0 ? 0 : yText);
   }
 };
 
 class Colors {
-  // פלטת צבעים של Ultralyitcs (ניתן לשנות בהתאם לצורך)
   constructor() {
     this.palette = [
       "#FF3838",

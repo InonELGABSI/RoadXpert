@@ -1,9 +1,4 @@
-// src/alerts/roiMap.js
 
-/**
- * Define ROIs as polygons. Each ROI is an object with a "points" array
- * of {x,y} corners.
- */
 export const roiMap = {
   topScreen: {
     points: [
@@ -21,10 +16,8 @@ export const roiMap = {
       { x: 0, y: 640 },
     ],
   },
-  // …add more ROI shapes here
 };
 
-/* 🔶  Add this snippet ONCE, right after the object literal */
 for (const roi of Object.values(roiMap)) {
   const xs = roi.points.map(p => p.x);
   const ys = roi.points.map(p => p.y);
@@ -35,9 +28,7 @@ for (const roi of Object.values(roiMap)) {
     y2: Math.max(...ys),
   };
 }
-/**
- * Map each detection class name to one of the ROI keys above.
- */
+
 export const classToRoiTypeMap = {
   "בן אדם": "pathway",
   "מכונית": "pathway",

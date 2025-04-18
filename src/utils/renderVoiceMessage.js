@@ -1,4 +1,3 @@
-// src/alerts/renderVoiceMessage.js
 import { isUserEnabledForVoice } from "../alerts/userState";
 import { activeVoiceMessage }    from "../alerts/activeVoiceMessage";
 import { isOnTimeout, setTimeoutNow } from "@/alerts/timeoutManager";

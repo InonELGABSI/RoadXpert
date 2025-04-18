@@ -1,18 +1,6 @@
-// ─────────────────────────────────────────────────────────────
-// src/alerts/timeoutManager.js
-// ─────────────────────────────────────────────────────────────
 
-/**
- * We track last‑alert timestamps by (alertType, className) pair.
- * Key format:  `${type}|${cls}`  →  epoch ms
- *
- * Example keys:
- *   "voice|מכונית"
- *   "focus|מכונית"
- */
 const LAST_TIME = new Map();
 
-/* Per‑type cool‑downs (ms).  Tweak as you like. */
 const TIMEOUT_MS = {
   voice: 10000,
   focus: 10000,
@@ -27,7 +15,7 @@ const TIMEOUT_MS = {
 export function isOnTimeout(cls, type) {
   const key   = `${type}|${cls}`;
   const last  = LAST_TIME.get(key) || 0;
-  const limit = TIMEOUT_MS[type] ?? 0;          // default 0 ms if unknown type
+  const limit = TIMEOUT_MS[type] ?? 0;
   return Date.now() - last < limit;
 }
 
@@ -41,9 +29,6 @@ export function setTimeoutNow(cls, type) {
   LAST_TIME.set(`${type}|${cls}`, Date.now());
 }
 
-/**
- * Optional helpers — clear all or per pair.
- */
 export function clearTimeoutFor(cls, type) {
   LAST_TIME.delete(`${type}|${cls}`);
 }

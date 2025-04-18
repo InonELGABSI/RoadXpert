@@ -10,7 +10,6 @@ export const alertsOnFrame = (
     classes_data,
     ratios,
     labels) => {
-            // Render boxes on the canvas
             renderBoxes(
               canvasRef,
               boxes_data,
