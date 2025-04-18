@@ -1,5 +1,5 @@
 import { isOnTimeout, setTimeoutNow } from "@/alerts/timeoutManager";
-import { isUserEnabledForFocus } from "../alerts/userState";
+import { isUserEnabledForFocus, isUserEnabledForRoi } from "../alerts/userState";
 import { annotationHitsRoi } from "@/alerts/roiUtils";
 import { roiMap, classToRoiTypeMap }    from "@/alerts/roiMap";
 

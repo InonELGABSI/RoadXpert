@@ -23,18 +23,18 @@ const boxClasses = [
 const focusClasses = [
   "בן אדם",
   "מכונית",
-  "אופניים",
-  "אופנוע",
-  "אוטובוס",
-  "משאית",
-  "רמזור",
-  "תמרור עצור",
+  // "אופניים",
+  // "אופנוע",
+  // "אוטובוס",
+  // "משאית",
+  // "רמזור",
+  // "תמרור עצור",
 ];
 
 /* Spoken alerts (renderVoiceMessage) */
 const voiceClasses = [
   "בן אדם",
-  // "מכונית",
+  "מכונית",
   // "אופניים",
   // "אופנוע",
   // "אוטובוס",
@@ -65,5 +65,5 @@ export const isUserEnabledForVoice = (cls) => voiceSet.has(cls);
  * 5) OTHER STUBS (same behaviour you had before).
  *    Replace with real implementations as needed.
  */
-export const isUserEnabledForRoi = () => true;
+export const isUserEnabledForRoi = (cls) => true;
 export const isUserOnMove        = () => true;

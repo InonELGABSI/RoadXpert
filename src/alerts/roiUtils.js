@@ -2,6 +2,7 @@
 // roiUtils.js  – centralised ROI helpers
 // ─────────────────────────────────────────────────────────────
 import { roiMap, classToRoiTypeMap } from "./roiMap";
+import { isUserEnabledForRoi } from "./userState";
 
 /* Fast AABB overlap */
 export function rectanglesOverlap(a, b) {
@@ -14,6 +15,7 @@ export function rectanglesOverlap(a, b) {
  * @returns {boolean}  true if the box touches / overlaps the ROI for that class
  */
 export function annotationHitsRoi(cls, box) {
+  if (!isUserEnabledForRoi(cls)) return true; 
   const roiKey = classToRoiTypeMap[cls];
   const roi    = roiMap[roiKey];
   if (!roi) return true;               // no ROI defined → allow

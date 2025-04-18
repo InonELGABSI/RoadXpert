@@ -4,6 +4,7 @@ import { roiMap }            from "@/alerts/roiMap"; // ROI definitions
 import { renderFocus } from "./renderFocus";
 import { renderVoiceMessage } from "./renderVoiceMessage";
 import { isUserOnMove } from "@/alerts/userState";
+import { alertsOnFrame } from "@/alerts/alertsManager";
 
 const loadedLabelsCache = {};
 
@@ -138,39 +139,15 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
     // 2) overlay ROIs
     renderROIs(canvasRef, roiMap);
-
-    // Render boxes on the canvas
-    renderBoxes(
+    
+    alertsOnFrame(
       canvasRef,
       boxes_data,
       scores_data,
       classes_data,
       [xRatio, yRatio],
       labels
-    );
-    if (isUserOnMove())
-    {
-      renderFocus(
-        canvasRef,
-        boxes_data,
-        scores_data,
-        classes_data,
-        [xRatio, yRatio],
-        labels
-      );
-  
-      renderVoiceMessage(
-        canvasRef,
-        boxes_data,
-        scores_data,
-        classes_data,
-        [xRatio, yRatio],
-        labels
-      );
-    }
-
-
-
+    )
     // clean up
     tf.dispose([res, transRes, boxes, scores, classes, nms]);
   } catch (error) {
