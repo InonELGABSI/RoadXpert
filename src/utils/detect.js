@@ -1,10 +1,6 @@
-import * as tf from "@tensorflow/tfjs";
-import { renderBoxes } from "./renderBox";
-import { roiMap }            from "@/alerts/roiMap"; // ROI definitions
-import { renderFocus } from "./renderFocus";
-import { renderVoiceMessage } from "./renderVoiceMessage";
-import { isUserOnMove } from "@/alerts/userState";
 import { alertsOnFrame } from "@/alerts/alertsManager";
+import { roiMap } from "@/alerts/roiMap"; // ROI definitions
+import * as tf from "@tensorflow/tfjs";
 
 const loadedLabelsCache = {};
 
