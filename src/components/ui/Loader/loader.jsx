@@ -1,7 +1,7 @@
 import React from "react";
 import Lottie from "lottie-react";
 import animationData from "../../../lottie/bicycle-animation.json";
-import "./loader.css";
+import "./Loader.css"; 
 
 const Loader = ({ children }) => {
   return (
