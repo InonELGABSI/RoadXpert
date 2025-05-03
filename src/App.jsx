@@ -8,10 +8,14 @@ function App() {
   return (
     <>
       <div className="App">
-        <Header />
-        <Router />
-        <PWABadge />
-        <WelcomePopup />
+        {/* <div className="flex items-center justify-center">
+          <Header />
+        </div> */}
+        <div className="flex items-center justify-center h-screen">
+          <Router />
+          <PWABadge />
+          <WelcomePopup />
+        </div>
       </div>
     </>
   );

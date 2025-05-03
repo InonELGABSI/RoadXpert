@@ -180,36 +180,38 @@
   }
   @-webkit-keyframes riding {
     from {
-      transform: translateX(-250%);
+      transform: translateX(-100vw);
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(100vw);
     }
   }
   @-moz-keyframes riding {
     from {
-      transform: translateX(-250%);
+      transform: translateX(-100vw);
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(100vw);
     }
   }
   @-ms-keyframes riding {
     from {
-      transform: translateX(-250%);
+      transform: translateX(-100vw);
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(100vw);
     }
   }
   @keyframes riding {
     from {
-      transform: translateX(-250%);
+      transform: translateX(-100vw);
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(100vw);
     }
   }
+  
+  
   html,
   body {
     max-width: 100%;

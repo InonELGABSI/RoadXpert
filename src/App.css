@@ -1,4 +1,4 @@
-.App {
+/* .App {
   height: 100%;
   padding: 0 10px;
   position: relative;
@@ -6,7 +6,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-}
+} */
 
 body {
   background: linear-gradient(-45deg, #a1c4fd, #c2e9fb, #b2f7ef, #d4fc79);

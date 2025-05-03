@@ -5,111 +5,111 @@ import { AuroraBackground } from "../ui/aurora-background";
 const BikeAnimation = () => {
   return (
     <>
-      {/* <div class="pause"></div> */}
-      <div class="bike">
-        <div class="part frame">
-          <div class="bar left-top"></div>
-          <div class="bar left-bottom"></div>
-          <div class="bar left"></div>
-          <div class="bar top"></div>
-          <div class="bar bottom"></div>
-          <div class="bar right"></div>
+      {/* <div className="pause"></div> */}
+      <div className="bike">
+        <div className="part frame">
+          <div className="bar left-top"></div>
+          <div className="bar left-bottom"></div>
+          <div className="bar left"></div>
+          <div className="bar top"></div>
+          <div className="bar bottom"></div>
+          <div className="bar right"></div>
         </div>
-        <div class="part sadle">
-          <div class="sit-here"></div>
-          <div class="sadlepen"></div>
+        <div className="part sadle">
+          <div className="sit-here"></div>
+          <div className="sadlepen"></div>
         </div>
-        <div class="part handlebar">
-          <div class="stem"></div>
-          <div class="connector"></div>
-          <div class="prehandle"></div>
-          <div class="handle"></div>
+        <div className="part handlebar">
+          <div className="stem"></div>
+          <div className="connector"></div>
+          <div className="prehandle"></div>
+          <div className="handle"></div>
         </div>
-        <div class="part pedals">
-          <div class="inside"></div>
-          <div class="outside"></div>
-          <div class="pedalstem front">
-            <div class="pedalbase front"></div>
+        <div className="part pedals">
+          <div className="inside"></div>
+          <div className="outside"></div>
+          <div className="pedalstem front">
+            <div className="pedalbase front"></div>
           </div>
-          <div class="pedalstem back">
-            <div class="pedalbase back"></div>
+          <div className="pedalstem back">
+            <div className="pedalbase back"></div>
           </div>
         </div>
-        <div class="part wheel left">
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
+        <div className="part wheel left">
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
         </div>
-        <div class="part wheel right">
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
+        <div className="part wheel right">
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
         </div>
-        <div class="part axis left"></div>
-        <div class="part axis right"></div>
+        <div className="part axis left"></div>
+        <div className="part axis right"></div>
       </div>
 
-      <div class="bike bike-two">
-        <div class="part frame">
-          <div class="bar left-top"></div>
-          <div class="bar left-bottom"></div>
-          <div class="bar left"></div>
-          <div class="bar top"></div>
-          <div class="bar bottom"></div>
-          <div class="bar right"></div>
+      <div className="bike bike-two">
+        <div className="part frame">
+          <div className="bar left-top"></div>
+          <div className="bar left-bottom"></div>
+          <div className="bar left"></div>
+          <div className="bar top"></div>
+          <div className="bar bottom"></div>
+          <div className="bar right"></div>
         </div>
-        <div class="part sadle">
-          <div class="sit-here"></div>
-          <div class="sadlepen"></div>
+        <div className="part sadle">
+          <div className="sit-here"></div>
+          <div className="sadlepen"></div>
         </div>
-        <div class="part handlebar">
-          <div class="stem"></div>
-          <div class="connector"></div>
-          <div class="prehandle"></div>
-          <div class="handle"></div>
+        <div className="part handlebar">
+          <div className="stem"></div>
+          <div className="connector"></div>
+          <div className="prehandle"></div>
+          <div className="handle"></div>
         </div>
-        <div class="part pedals">
-          <div class="inside"></div>
-          <div class="outside"></div>
-          <div class="pedalstem front">
-            <div class="pedalbase front"></div>
+        <div className="part pedals">
+          <div className="inside"></div>
+          <div className="outside"></div>
+          <div className="pedalstem front">
+            <div className="pedalbase front"></div>
           </div>
-          <div class="pedalstem back">
-            <div class="pedalbase back"></div>
+          <div className="pedalstem back">
+            <div className="pedalbase back"></div>
           </div>
         </div>
-        <div class="part wheel left">
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
+        <div className="part wheel left">
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
         </div>
-        <div class="part wheel right">
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
-          <div class="spoke"></div>
+        <div className="part wheel right">
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
+          <div className="spoke"></div>
         </div>
-        <div class="part axis left"></div>
-        <div class="part axis right"></div>
+        <div className="part axis left"></div>
+        <div className="part axis right"></div>
       </div>
     </>
   );

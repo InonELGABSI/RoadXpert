@@ -1,16 +1,17 @@
-import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
-import './WelcomePopup.css';
+import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import "./WelcomePopup.css";
 
 const WelcomePopup = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLargeScreen, setIsLargeScreen] = useState(window.innerWidth >= 1024); // Check if screen is lg (1024px or larger)
 
   useEffect(() => {
-    const hasSeenWelcome = localStorage.getItem('hasSeenWelcome');
+    const hasSeenWelcome = localStorage.getItem("hasSeenWelcome");
     if (!hasSeenWelcome) {
       setIsVisible(true);
-      localStorage.setItem('hasSeenWelcome', 'true');
+      localStorage.setItem("hasSeenWelcome", "true");
     }
 
     // Check if ONNX model is loaded
@@ -24,7 +25,7 @@ const WelcomePopup = () => {
 
     // Check if fonts are loaded
     const checkFontsLoaded = () => {
-      if (document.fonts.status === 'loaded') {
+      if (document.fonts.status === "loaded") {
         setIsLoading(false);
       } else {
         document.fonts.ready.then(() => {
@@ -41,7 +42,16 @@ const WelcomePopup = () => {
     checkModelLoaded();
     checkFontsLoaded();
 
-    return () => clearTimeout(loadingTimeout);
+    // Handle responsive design
+    const handleResize = () => {
+      setIsLargeScreen(window.innerWidth >= 1024);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      clearTimeout(loadingTimeout);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   const handleGetStarted = () => {
@@ -62,6 +72,7 @@ const WelcomePopup = () => {
         initial={{ scale: 0.8, y: 20 }}
         animate={{ scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 100 }}
+        style={{ padding: isLargeScreen ? "2rem" : "1rem" }} // Apply responsive padding
       >
         <h1>Welcome to RoadXpert</h1>
         <p>Your journey to better driving starts here</p>
@@ -84,4 +95,4 @@ const WelcomePopup = () => {
   );
 };
 
-export default WelcomePopup; 
+export default WelcomePopup;

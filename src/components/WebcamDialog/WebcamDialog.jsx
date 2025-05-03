@@ -3,9 +3,11 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "../ui/button";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
+import TopBar from "./TopBar/TopBar";
+import ButtomBar from "./BottomBar/BottomBar";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const webcam = new Webcam();
   const WebcamRef = React.useRef(null);
   const detectionActiveRef = useRef(true);
@@ -26,44 +28,53 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   }, [open, cameraRef, webcam]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>Open Webcam</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <video
-          autoPlay
-          muted
-          playsInline
-          webkit-playsinline="true"
-          style={{
-            width: "100%",
-            height: "auto",
-            objectFit: "cover",
-            pointerEvents: "none",
-          }}
-          ref={cameraRef}
-          onPlay={() =>
-            detectVideo(cameraRef.current, model, WebcamRef.current, detectionActiveRef)
-          }
-        />
+    <div className="flex flex-col w-screen h-[100dvh]">
+      {/* Top bar fills space */}
+      <TopBar />
 
-        <canvas
-          ref={WebcamRef}
-          width={model.inputShape[1]}
-          height={model.inputShape[2]}
-          // Overlay the canvas on top of the video:
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            pointerEvents: "none",
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+      {/* Middle: dynamic height, centered */}
+      <div className="flex items-center justify-center flex-none">
+        <div className="relative">
+          <video
+            autoPlay
+            muted
+            playsInline
+            webkit-playsinline="true"
+            ref={cameraRef}
+            onPlay={() =>
+              detectVideo(
+                cameraRef.current,
+                model,
+                WebcamRef.current,
+                detectionActiveRef
+              )
+            }
+            style={{
+              width: "100%",
+              height: "auto",
+              objectFit: "cover",
+              pointerEvents: "none",
+            }}
+          />
+          <canvas
+            ref={WebcamRef}
+            width={model.inputShape[1]}
+            height={model.inputShape[2]}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              pointerEvents: "none",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Bottom bar fills remaining space */}
+      <ButtomBar />
+    </div>
   );
 };
 
