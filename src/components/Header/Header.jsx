@@ -4,7 +4,7 @@ import "./Header.css";
 const Header = () => {
   const navigate = useNavigate();
   return (
-    <div className="mx-auto text-center ">
+    <div className="absolute top-0 mx-auto text-center z-1">
       <div
         onClick={() => navigate("/")}
         className="mt-4 text-4xl tracking-in-contract-bck"
