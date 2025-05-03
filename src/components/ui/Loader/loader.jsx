@@ -1,11 +1,21 @@
 import React from "react";
+import Lottie from "lottie-react";
+import animationData from "../../../lottie/bicycle-animation.json";
 import "./loader.css";
 
-const Loader = (props) => {
+const Loader = ({ children }) => {
   return (
-    <div className="wrapper" {...props}>
-      <div className="spinner"></div>
-      <p>{props.children}</p>
+    <div className="wrapper">
+      <div className="lottie-container">
+        <Lottie
+          animationData={animationData}
+          loop
+          autoplay
+          className="lottie-animation"
+        />
+        <div className="spinner" />
+        <p>{children}</p>
+      </div>
     </div>
   );
 };
