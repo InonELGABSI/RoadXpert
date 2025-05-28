@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import * as tf from "@tensorflow/tfjs";
 import "@tensorflow/tfjs-backend-webgl";
 
-const useLoadModel = (initialModelName = "roadxpert_x1") => {
+const useLoadModel = (initialModelName = "roadxpert_x1_1") => {
   // ניהול שם המודל בנפרד, כך שתוכל לעדכן אותו (למשל, מ־SelectModel)
   const [modelName, setModelName] = useState(initialModelName);
   const [model, setModel] = useState({
