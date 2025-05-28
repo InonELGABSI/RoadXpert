@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 const CameraView = () => {
-  const { model, loading } = useLoadModel("yolov11n");
+  const { model, loading } = useLoadModel("roadxpert_x1");
   const navigate = useNavigate();
 
   // references

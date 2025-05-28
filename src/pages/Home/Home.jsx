@@ -10,7 +10,7 @@ import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 
 const Home = () => {
-  const { model, loading, setModelName } = useLoadModel("yolov11n");
+  const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
   const navigate = useNavigate();
 
   // references
@@ -87,7 +87,7 @@ const Home = () => {
               onPlay={() =>
                 detectVideo(
                   cameraRef.current,
-                  model,
+                  model, 
                   canvasRef.current,
                   detectionActiveRef
                 )

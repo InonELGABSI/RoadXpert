@@ -7,5 +7,9 @@ export const models = [
     label: "YOLOv8n",
     value: "yolov8n",
   },
+  {
+    label: "RoadXpert X1",
+    value: "roadxpert_x1",
+  }
 
 ]

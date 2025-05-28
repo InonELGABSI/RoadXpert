@@ -41,8 +41,8 @@ const voiceSet = new Set(voiceClasses);
 
 
 
-export const isUserEnabledForBox   = (cls) => boxSet.has(cls);
-export const isUserEnabledForFocus = (cls) => focusSet.has(cls);
-export const isUserEnabledForVoice = (cls) => voiceSet.has(cls);
+export const isUserEnabledForBox   = (cls) => true;
+export const isUserEnabledForFocus = (cls) => true;
+export const isUserEnabledForVoice = (cls) => true;
 export const isUserEnabledForRoi = (cls) => true;
 export const isUserOnMove        = () => true;

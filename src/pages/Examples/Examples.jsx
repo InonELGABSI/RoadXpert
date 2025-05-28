@@ -4,7 +4,7 @@ import useLoadModel from "@/hooks/useLoadModel";
 import Loader
  from "@/components/ui/Loader/loader";
 const Examples = () => {
-  const { model, loading } = useLoadModel("yolov11n");
+  const { model, loading } = useLoadModel("roadxpert_x1");
   const [activeExampleId, setActiveExampleId] = useState(null);
 
   if (!model.net)
