@@ -79,7 +79,14 @@ function renderROIs(canvasRef, roiMap) {
  * The detect function runs inference on an image/video source,
  * renders bounding boxes, overlays ROIs, and triggers a voice alert if needed.
  */
-export const detect = async (source, model, canvasRef, callback = () => {}) => {
+export const detect = async (
+  source, 
+  model, 
+  canvasRef, 
+  callback = () => {},
+  alertFunctions = null,
+  sensitivity = 0.3 // Confidence threshold (0.2 to 0.9)
+) => {
   if (source.paused || source.onended) {
     callback();
     return;
@@ -123,7 +130,7 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
       scores,
       500,
       0.45,
-      0.2
+      sensitivity // Use dynamic sensitivity as confidence threshold
     );
 
     // Access data before disposing tensors
@@ -136,14 +143,31 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
     // 2) overlay ROIs
     renderROIs(canvasRef, roiMap);
     
-    alertsOnFrame(
-      canvasRef,
-      boxes_data,
-      scores_data,
-      classes_data,
-      [xRatio, yRatio],
-      labels
-    )
+    // Only run alerts if alert functions are provided
+    if (alertFunctions) {
+      const {
+        isUserEnabledForBox,
+        isUserEnabledForFocus,
+        isUserEnabledForVoice,
+        isUserEnabledForRoi,
+        getUserOnMove
+      } = alertFunctions;
+      
+      alertsOnFrame(
+        canvasRef,
+        boxes_data,
+        scores_data,
+        classes_data,
+        [xRatio, yRatio],
+        labels,
+        isUserEnabledForBox,
+        isUserEnabledForFocus,
+        isUserEnabledForVoice,
+        isUserEnabledForRoi,
+        getUserOnMove
+      );
+    }
+    
     // clean up
     tf.dispose([res, transRes, boxes, scores, classes, nms]);
   } catch (error) {
@@ -161,7 +185,15 @@ export const detect = async (source, model, canvasRef, callback = () => {}) => {
  * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
  * @param {HTMLCanvasElement} canvasRef canvas reference
  */
-export const detectVideo = (vidSource, model, canvasRef, activeRef, setPerformanceData = null) => {
+export const detectVideo = (
+  vidSource, 
+  model, 
+  canvasRef, 
+  activeRef, 
+  setPerformanceData = null,
+  alertFunctions = null,
+  sensitivity = 0.5 // Confidence threshold (0.2 to 0.9)
+) => {
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
   let runtimeSum = 0; // Sum the delta times for the current batch
@@ -221,7 +253,7 @@ export const detectVideo = (vidSource, model, canvasRef, activeRef, setPerforman
     // Process detection on the current frame and continue the loop
     detect(vidSource, model, canvasRef, () => {
       requestAnimationFrame(detectFrame);
-    });
+    }, alertFunctions, sensitivity);
   };
 
   detectFrame();

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useAlerts } from "@/hooks/useAlerts.js";
+import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
 import {
   Card,
   CardContent,
@@ -10,73 +11,42 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Volume2, Square, Target, Globe } from "lucide-react";
-
-const detectionClasses = [
-  { id: 1, name: "Person", icon: "👤", color: "bg-blue-100 text-blue-800" },
-  { id: 2, name: "Car", icon: "🚗", color: "bg-green-100 text-green-800" },
-  { id: 3, name: "Motorcycle", icon: "🏍️", color: "bg-yellow-100 text-yellow-800" },
-  { id: 4, name: "Bicycle", icon: "🚲", color: "bg-cyan-100 text-cyan-800" },
-  { id: 5, name: "Truck", icon: "🚚", color: "bg-purple-100 text-purple-800" },
-  { id: 6, name: "Bus", icon: "🚌", color: "bg-pink-100 text-pink-800" },
-  { id: 7, name: "Traffic Light Red", icon: "🔴", color: "bg-red-100 text-red-800" },
-  { id: 8, name: "Traffic Light Green", icon: "🟢", color: "bg-green-100 text-green-800" },
-  { id: 9, name: "Traffic Light NA", icon: "⚪", color: "bg-gray-100 text-gray-800" },
-  { id: 10, name: "Pothole", icon: "🕳️", color: "bg-indigo-100 text-indigo-800" },
-];
-
-const alertTypes = [
-  {
-    id: "box",
-    name: "Box Alert",
-    icon: Square,
-    description: "Visual bounding box overlay",
-  },
-  {
-    id: "voice",
-    name: "Voice Alert",
-    icon: Volume2,
-    description: "Audio notification",
-  },
-  {
-    id: "focus",
-    name: "Focus Alert",
-    icon: Target,
-    description: "Camera focus tracking",
-  },
-];
+import { Slider } from "@/components/ui/slider";
+import { Bell, Volume2, Square, Target, Globe, Settings } from "lucide-react";
 
 export default function AlertManagement() {
-  const [regionOfInterest, setRegionOfInterest] = useState({});
-  const [alerts, setAlerts] = useState({});
+  const {
+    regionOfInterest,
+    alerts,
+    handleRegionToggle,
+    handleAlertToggle,
+    toggleAllRegions,
+    getActiveAlertsCount,
+    getTotalActiveAlertsCount,
+    getRoiEnabledCount,
+    getConfiguredClassesCount,
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    sensitivity,
+    setSensitivity,
+    focusDuration,
+    setFocusDuration
+  } = useAlerts();
 
-  const handleRegionToggle = (classId) => {
-    setRegionOfInterest((prev) => ({
-      ...prev,
-      [classId]: !prev[classId],
-    }));
-  };
-
-  const handleAlertToggle = (classId, alertType) => {
-    setAlerts((prev) => ({
-      ...prev,
-      [`${classId}-${alertType}`]: !prev[`${classId}-${alertType}`],
-    }));
-  };
-
-  const toggleAllRegions = () => {
-    const allEnabled = detectionClasses.every(
-      (cls) => regionOfInterest[cls.id]
-    );
-    const newState = {};
-    detectionClasses.forEach((cls) => {
-      newState[cls.id] = !allEnabled;
-    });
-    setRegionOfInterest(newState);
-  };
-
-  const getActiveAlertsCount = (classId) => {
-    return alertTypes.filter((type) => alerts[`${classId}-${type.id}`]).length;
+  // Helper function to check if an alert type is enabled for a class
+  const isAlertEnabled = (detectionClass, alertType) => {
+    switch (alertType.id) {
+      case 'box':
+        return isUserEnabledForBox(detectionClass.hebrewName);
+      case 'voice':
+        return isUserEnabledForVoice(detectionClass.hebrewName);
+      case 'focus':
+        return isUserEnabledForFocus(detectionClass.hebrewName);
+      default:
+        return false;
+    }
   };
 
   return (
@@ -91,7 +61,7 @@ export default function AlertManagement() {
         </div>
         <Badge variant="outline" className="flex items-center gap-2">
           <Bell className="w-4 h-4" />
-          {Object.values(alerts).filter(Boolean).length} Active Alerts
+          {getTotalActiveAlertsCount()} Active Alerts
         </Badge>
       </div>
 
@@ -120,6 +90,100 @@ export default function AlertManagement() {
               )}
               onCheckedChange={toggleAllRegions}
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sensitivity Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Detection Sensitivity
+          </CardTitle>
+          <CardDescription>
+            Adjust the confidence threshold for object detection (20% - 90%)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Sensitivity: {Math.round(sensitivity * 100)}%
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Higher values = fewer but more confident detections
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {sensitivity < 0.4 ? "High Sensitivity" : 
+                 sensitivity < 0.7 ? "Medium Sensitivity" : "Low Sensitivity"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[sensitivity]}
+                onValueChange={(value) => setSensitivity(value[0])}
+                max={0.9}
+                min={0.2}
+                step={0.05}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>20% - More detections</span>
+                <span>90% - Fewer, confident detections</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Focus Duration Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="w-5 h-5" />
+            Focus Duration
+          </CardTitle>
+          <CardDescription>
+            Control how long focus highlights stay visible (1s, 2s, 3s, or always on)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Duration: {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  {focusDuration === 4 ? 'Focus stays active until object leaves' : 
+                   `Focus highlights show for ${focusDuration} second${focusDuration > 1 ? 's' : ''} then fade`}
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {focusDuration === 4 ? "Always On" : 
+                 focusDuration === 1 ? "Quick Focus" : 
+                 focusDuration === 2 ? "Medium Focus" : "Long Focus"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[focusDuration]}
+                onValueChange={(value) => setFocusDuration(value[0])}
+                max={4}
+                min={1}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>1s</span>
+                <span>2s</span>
+                <span>3s</span>
+                <span>Always</span>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -172,9 +236,10 @@ export default function AlertManagement() {
                   Alert Types
                 </Label>
                 {alertTypes.map((alertType) => {
-                  const IconComponent = alertType.icon;
-                  const isActive =
-                    alerts[`${detectionClass.id}-${alertType.id}`] || false;
+                  const IconComponent = alertType.icon === "Square" ? Square : 
+                                       alertType.icon === "Volume2" ? Volume2 : 
+                                       alertType.icon === "Target" ? Target : Square;
+                  const isActive = isAlertEnabled(detectionClass, alertType);
 
                   return (
                     <div
@@ -221,23 +286,19 @@ export default function AlertManagement() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="p-4 text-center rounded-lg bg-blue-50">
               <div className="text-2xl font-bold text-blue-600">
-                {Object.values(regionOfInterest).filter(Boolean).length}
+                {getRoiEnabledCount()}
               </div>
               <div className="text-sm text-blue-800">ROI Enabled</div>
             </div>
             <div className="p-4 text-center rounded-lg bg-green-50">
               <div className="text-2xl font-bold text-green-600">
-                {Object.values(alerts).filter(Boolean).length}
+                {getTotalActiveAlertsCount()}
               </div>
               <div className="text-sm text-green-800">Active Alerts</div>
             </div>
             <div className="p-4 text-center rounded-lg bg-purple-50">
               <div className="text-2xl font-bold text-purple-600">
-                {
-                  detectionClasses.filter(
-                    (cls) => getActiveAlertsCount(cls.id) > 0
-                  ).length
-                }
+                {getConfiguredClassesCount()}
               </div>
               <div className="text-sm text-purple-800">Classes Configured</div>
             </div>

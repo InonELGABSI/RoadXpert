@@ -1,4 +1,4 @@
-import { isUserEnabledForBox } from "@/alerts/userState";
+import { annotationHitsRoi } from "@/alerts/roiUtils";
 
 /**
  * Render prediction boxes
@@ -8,6 +8,8 @@ import { isUserEnabledForBox } from "@/alerts/userState";
  * @param {Array} classes_data - class array
  * @param {Array[Number]} ratios - boxes ratio [xRatio, yRatio]
  * @param {Array} labels - array of label strings (for the current model)
+ * @param {function} isUserEnabledForBox - function to check if box is enabled (from context)
+ * @param {function} isUserEnabledForRoi - function to check if ROI is enabled (from context)
  */
 export const renderBoxes = (
   canvasRef,
@@ -15,7 +17,9 @@ export const renderBoxes = (
   scores_data,
   classes_data,
   ratios,
-  labels
+  labels,
+  isUserEnabledForBox,
+  isUserEnabledForRoi
 ) => {
   const ctx = canvasRef.getContext("2d");
 
@@ -31,16 +35,25 @@ export const renderBoxes = (
 
   for (let i = 0; i < scores_data.length; ++i) {
     const klass = labels[classes_data[i]];
+    
+    // Check if box alert is enabled for this class
     if (!isUserEnabledForBox(klass)) continue;
 
-    const color = colors.get(classes_data[i]);
-    const score = (scores_data[i] * 100).toFixed(1);
-
+    // Calculate box coordinates
     let [y1, x1, y2, x2] = boxes_data.slice(i * 4, (i + 1) * 4);
     x1 *= ratios[0];
     x2 *= ratios[0];
     y1 *= ratios[1];
     y2 *= ratios[1];
+    
+    // Create box object for ROI checking
+    const box = { x1, y1, x2, y2 };
+    
+    // Check if the detected object is actually inside the ROI area
+    if (!annotationHitsRoi(klass, box, isUserEnabledForRoi)) continue;
+
+    const color = colors.get(classes_data[i]);
+    const score = (scores_data[i] * 100).toFixed(1);
     const width = x2 - x1;
     const height = y2 - y1;
 

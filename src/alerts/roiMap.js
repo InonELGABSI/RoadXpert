@@ -1,4 +1,3 @@
-
 export const roiMap = {
   topScreen: {
     points: [
@@ -30,12 +29,27 @@ for (const roi of Object.values(roiMap)) {
 }
 
 export const classToRoiTypeMap = {
+  // Hebrew names (from yolov11n_web_model/labels.json)
   "בן אדם": "pathway",
-  "מכונית": "pathway",
+  "מכונית": "pathway", 
   "אופניים": "pathway",
   "אופנוע": "pathway",
   "אוטובוס": "pathway",
   "משאית": "pathway",
-  "רמזור": "topScreen",
-  "תמרור עצור": "topScreen"
+  "רמזור אדום": "topScreen",
+  "רמזור ירוק": "topScreen",
+  "רמזור לא זמין": "topScreen",
+  "בור": "pathway",
+  
+  // English names (from roadxpert_x1_1_web_model/labels.json)
+  "person": "pathway",
+  "car": "pathway",
+  "bicycle": "pathway", 
+  "motorcycle": "pathway",
+  "bus": "pathway",
+  "truck": "pathway",
+  "traffic light red": "topScreen",
+  "traffic light green": "topScreen",
+  "traffic light na": "topScreen",
+  "pothole": "pathway",
 };
