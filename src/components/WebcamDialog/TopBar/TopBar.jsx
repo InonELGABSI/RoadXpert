@@ -1,15 +1,16 @@
 import { Settings } from "lucide-react";
 import React from "react";
+import { Link } from "react-router";
 
 const TopBar = () => {
   return (
     <div className="flex items-center justify-between flex-grow w-full p-4 bg-gradient-to-r from-[#1e293b] to-[#334155]/90">
-      <div
-        className="flex items-center justify-center text-4xl text-white cursor-pointer tracking-in-contract-bck"
-      >
+      <div className="flex items-center justify-center text-4xl text-white cursor-pointer tracking-in-contract-bck">
         RoadXpert
       </div>
-      <Settings className="w-8 h-8 text-white cursor-pointer" />
+      <Link to="/settings" className="flex items-center justify-center">
+        <Settings className="w-8 h-8 text-white cursor-pointer" />
+      </Link>
     </div>
   );
 };
