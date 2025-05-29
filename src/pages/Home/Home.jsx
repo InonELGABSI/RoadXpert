@@ -20,7 +20,8 @@ const Home = () => {
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
+    getUserOnMove,
+    sensitivity
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -66,7 +67,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions)}
+              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity)}
             />
             {/* Upload Video Canvas */}
             <video
@@ -88,7 +89,8 @@ const Home = () => {
                   canvasRef.current,
                   detectionActiveRef,
                   null,
-                  alertFunctions
+                  alertFunctions,
+                  sensitivity
                 )
               }
             />
@@ -112,7 +114,8 @@ const Home = () => {
                   canvasRef.current,
                   detectionActiveRef,
                   null,
-                  alertFunctions
+                  alertFunctions,
+                  sensitivity
                 )
               }
             />

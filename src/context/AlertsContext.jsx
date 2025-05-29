@@ -8,9 +8,9 @@ export const detectionClasses = [
   { id: 4, name: "Bicycle", icon: "🚲", color: "bg-cyan-100 text-cyan-800", hebrewName: "אופניים", englishName: "bicycle" },
   { id: 5, name: "Truck", icon: "🚚", color: "bg-purple-100 text-purple-800", hebrewName: "משאית", englishName: "truck" },
   { id: 6, name: "Bus", icon: "🚌", color: "bg-pink-100 text-pink-800", hebrewName: "אוטובוס", englishName: "bus" },
-  { id: 7, name: "Traffic Light Red", icon: "🔴", color: "bg-red-100 text-red-800", hebrewName: "רמזור", englishName: "traffic light red" },
-  { id: 8, name: "Traffic Light Green", icon: "🟢", color: "bg-green-100 text-green-800", hebrewName: "רמזור", englishName: "traffic light green" },
-  { id: 9, name: "Traffic Light NA", icon: "⚪", color: "bg-gray-100 text-gray-800", hebrewName: "רמזור", englishName: "traffic light na" },
+  { id: 7, name: "Traffic Light Red", icon: "🔴", color: "bg-red-100 text-red-800", hebrewName: "רמזור אדום", englishName: "traffic light red" },
+  { id: 8, name: "Traffic Light Green", icon: "🟢", color: "bg-green-100 text-green-800", hebrewName: "רמזור ירוק", englishName: "traffic light green" },
+  { id: 9, name: "Traffic Light NA", icon: "⚪", color: "bg-gray-100 text-gray-800", hebrewName: "רמזור לא זמין", englishName: "traffic light na" },
   { id: 10, name: "Pothole", icon: "🕳️", color: "bg-indigo-100 text-indigo-800", hebrewName: "בור", englishName: "pothole" },
 ];
 
@@ -39,15 +39,13 @@ export const alertTypes = [
 // Default enabled classes for each alert type - using exact names from labels.json
 // roadxpert_x1 model names
 const defaultBoxClasses = [
-  "person", "car", "bicycle", "motorcycle", "bus", "truck", "traffic light red", "traffic light green", "traffic light na"
+  "person", "car", "bicycle", "motorcycle", "bus", "truck", "traffic light red", "traffic light green", "traffic light na","pothole"
 ];
 
 const defaultFocusClasses = [
-  "person", "car"
 ];
 
 const defaultVoiceClasses = [
-  "person", "car"
 ];
 
 // Create name mapping for lookups - support both Hebrew and English
@@ -101,6 +99,9 @@ export const AlertsProvider = ({ children }) => {
 
   // User movement state
   const [isUserOnMove, setIsUserOnMove] = useState(true);
+
+  // Sensitivity state - controls model confidence threshold (0.2 to 0.9)
+  const [sensitivity, setSensitivity] = useState(0.3); // Default to 30% confidence
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {
@@ -275,6 +276,8 @@ export const AlertsProvider = ({ children }) => {
         setAlerts,
         isUserOnMove,
         setIsUserOnMove,
+        sensitivity,
+        setSensitivity,
         
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,

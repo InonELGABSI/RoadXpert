@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Volume2, Square, Target, Globe } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { Bell, Volume2, Square, Target, Globe, Settings } from "lucide-react";
 
 export default function AlertManagement() {
   const {
@@ -27,7 +28,9 @@ export default function AlertManagement() {
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
-    isUserEnabledForRoi
+    isUserEnabledForRoi,
+    sensitivity,
+    setSensitivity
   } = useAlerts();
 
   // Helper function to check if an alert type is enabled for a class
@@ -85,6 +88,51 @@ export default function AlertManagement() {
               )}
               onCheckedChange={toggleAllRegions}
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sensitivity Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Detection Sensitivity
+          </CardTitle>
+          <CardDescription>
+            Adjust the confidence threshold for object detection (20% - 90%)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Sensitivity: {Math.round(sensitivity * 100)}%
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Higher values = fewer but more confident detections
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {sensitivity < 0.4 ? "High Sensitivity" : 
+                 sensitivity < 0.7 ? "Medium Sensitivity" : "Low Sensitivity"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[sensitivity]}
+                onValueChange={(value) => setSensitivity(value[0])}
+                max={0.9}
+                min={0.2}
+                step={0.05}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>20% - More detections</span>
+                <span>90% - Fewer, confident detections</span>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>

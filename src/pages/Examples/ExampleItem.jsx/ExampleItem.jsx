@@ -21,7 +21,8 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
+    getUserOnMove,
+    sensitivity
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -44,7 +45,8 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
         canvasRef.current,
         activeDetectionRef,
         setPerformanceData,
-        alertFunctions
+        alertFunctions,
+        sensitivity
       );
     }
   }, [modelWorking, model]);

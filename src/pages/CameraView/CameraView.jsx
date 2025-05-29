@@ -18,7 +18,8 @@ const CameraView = () => {
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
+    getUserOnMove,
+    sensitivity
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions

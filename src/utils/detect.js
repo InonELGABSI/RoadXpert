@@ -84,7 +84,8 @@ export const detect = async (
   model, 
   canvasRef, 
   callback = () => {},
-  alertFunctions = null
+  alertFunctions = null,
+  sensitivity = 0.3 // Confidence threshold (0.2 to 0.9)
 ) => {
   if (source.paused || source.onended) {
     callback();
@@ -129,7 +130,7 @@ export const detect = async (
       scores,
       500,
       0.45,
-      0.2
+      sensitivity // Use dynamic sensitivity as confidence threshold
     );
 
     // Access data before disposing tensors
@@ -190,7 +191,8 @@ export const detectVideo = (
   canvasRef, 
   activeRef, 
   setPerformanceData = null,
-  alertFunctions = null
+  alertFunctions = null,
+  sensitivity = 0.5 // Confidence threshold (0.2 to 0.9)
 ) => {
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
@@ -251,7 +253,7 @@ export const detectVideo = (
     // Process detection on the current frame and continue the loop
     detect(vidSource, model, canvasRef, () => {
       requestAnimationFrame(detectFrame);
-    }, alertFunctions);
+    }, alertFunctions, sensitivity);
   };
 
   detectFrame();

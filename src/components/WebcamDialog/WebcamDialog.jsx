@@ -17,7 +17,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
+    getUserOnMove,
+    sensitivity
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -69,7 +70,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
                   WebcamRef.current,
                   detectionActiveRef,
                   null,
-                  alertFunctions
+                  alertFunctions,
+                  sensitivity
                 )
               }
               style={{
