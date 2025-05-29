@@ -30,7 +30,9 @@ export default function AlertManagement() {
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     sensitivity,
-    setSensitivity
+    setSensitivity,
+    focusDuration,
+    setFocusDuration
   } = useAlerts();
 
   // Helper function to check if an alert type is enabled for a class
@@ -131,6 +133,55 @@ export default function AlertManagement() {
               <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                 <span>20% - More detections</span>
                 <span>90% - Fewer, confident detections</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Focus Duration Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="w-5 h-5" />
+            Focus Duration
+          </CardTitle>
+          <CardDescription>
+            Control how long focus highlights stay visible (1s, 2s, 3s, or always on)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Duration: {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  {focusDuration === 4 ? 'Focus stays active until object leaves' : 
+                   `Focus highlights show for ${focusDuration} second${focusDuration > 1 ? 's' : ''} then fade`}
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {focusDuration === 4 ? "Always On" : 
+                 focusDuration === 1 ? "Quick Focus" : 
+                 focusDuration === 2 ? "Medium Focus" : "Long Focus"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[focusDuration]}
+                onValueChange={(value) => setFocusDuration(value[0])}
+                max={4}
+                min={1}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>1s</span>
+                <span>2s</span>
+                <span>3s</span>
+                <span>Always</span>
               </div>
             </div>
           </div>

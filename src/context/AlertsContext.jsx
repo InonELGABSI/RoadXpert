@@ -1,4 +1,5 @@
-import React, { createContext, useState, useCallback } from "react";
+import React, { createContext, useState, useCallback, useEffect } from "react";
+import { setFocusDuration as updateTimeoutManagerFocusDuration } from "@/alerts/timeoutManager";
 
 // Detection classes data
 export const detectionClasses = [
@@ -102,6 +103,10 @@ export const AlertsProvider = ({ children }) => {
 
   // Sensitivity state - controls model confidence threshold (0.2 to 0.9)
   const [sensitivity, setSensitivity] = useState(0.3); // Default to 30% confidence
+
+  // Focus duration state - controls how long focus highlight stays active
+  // Values: 1 = 1 second, 2 = 2 seconds, 3 = 3 seconds, 4 = always on (full time)
+  const [focusDuration, setFocusDuration] = useState(1); // Default to 1 second
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {
@@ -262,6 +267,10 @@ export const AlertsProvider = ({ children }) => {
     ).length;
   }, [getActiveAlertsCount]);
 
+  useEffect(() => {
+    updateTimeoutManagerFocusDuration(focusDuration);
+  }, [focusDuration]);
+
   return (
     <AlertsContext.Provider
       value={{
@@ -278,6 +287,8 @@ export const AlertsProvider = ({ children }) => {
         setIsUserOnMove,
         sensitivity,
         setSensitivity,
+        focusDuration,
+        setFocusDuration,
         
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,
