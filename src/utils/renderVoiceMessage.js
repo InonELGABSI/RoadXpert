@@ -1,4 +1,3 @@
-import { isUserEnabledForVoice } from "../alerts/userState";
 import { activeVoiceMessage }    from "../alerts/activeVoiceMessage";
 import { isOnTimeout, setTimeoutNow } from "@/alerts/timeoutManager";
 import { annotationHitsRoi }       from "@/alerts/roiUtils";
@@ -14,6 +13,8 @@ import { annotationHitsRoi }       from "@/alerts/roiUtils";
  * @param {Array|Uint8Array}   classes_data
  * @param {[number,number]}    _ratios
  * @param {Array<string>}      labels
+ * @param {function} isUserEnabledForVoice - function to check if voice is enabled (from context)
+ * @param {function} isUserEnabledForRoi - function to check if ROI is enabled (from context)
  */
 export function renderVoiceMessage(
   _canvasRef,
@@ -21,7 +22,9 @@ export function renderVoiceMessage(
   _scores_data,
   classes_data,
   ratios,
-  labels
+  labels,
+  isUserEnabledForVoice,
+  isUserEnabledForRoi
 ) {
   if (!window.speechSynthesis) return;
 
@@ -35,7 +38,7 @@ export function renderVoiceMessage(
     y1 *= ratios[1];  y2 *= ratios[1];
     const box = { x1, y1, x2, y2 };
 
-    if (!annotationHitsRoi(cls, box)) continue;
+    if (!annotationHitsRoi(cls, box, isUserEnabledForRoi)) continue;
 
     activeVoiceMessage(cls);
     setTimeoutNow(cls, "voice");

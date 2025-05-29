@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { detectVideo } from "@/utils/detect";
 import { Button } from "@/components/ui/button";
+import { useAlerts } from "@/hooks/useAlerts.js";
 
 const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, videoSrc }) => {
   const videoRef = useRef(null);
@@ -14,6 +15,24 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
     global_frame_runtime: 0,
   });
 
+  // Get alert functions from context
+  const {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  } = useAlerts();
+
+  // Create alert functions object to pass to detect functions
+  const alertFunctions = {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  };
+
   // Start detection if this example is active
   useEffect(() => {
     activeDetectionRef.current = modelWorking;
@@ -24,7 +43,8 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
         model,
         canvasRef.current,
         activeDetectionRef,
-        setPerformanceData
+        setPerformanceData,
+        alertFunctions
       );
     }
   }, [modelWorking, model]);

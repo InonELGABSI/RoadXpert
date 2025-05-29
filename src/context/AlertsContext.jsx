@@ -1,0 +1,314 @@
+import React, { createContext, useState, useCallback } from "react";
+
+// Detection classes data
+export const detectionClasses = [
+  { id: 1, name: "Person", icon: "👤", color: "bg-blue-100 text-blue-800", hebrewName: "בן אדם", englishName: "person" },
+  { id: 2, name: "Car", icon: "🚗", color: "bg-green-100 text-green-800", hebrewName: "מכונית", englishName: "car" },
+  { id: 3, name: "Motorcycle", icon: "🏍️", color: "bg-yellow-100 text-yellow-800", hebrewName: "אופנוע", englishName: "motorcycle" },
+  { id: 4, name: "Bicycle", icon: "🚲", color: "bg-cyan-100 text-cyan-800", hebrewName: "אופניים", englishName: "bicycle" },
+  { id: 5, name: "Truck", icon: "🚚", color: "bg-purple-100 text-purple-800", hebrewName: "משאית", englishName: "truck" },
+  { id: 6, name: "Bus", icon: "🚌", color: "bg-pink-100 text-pink-800", hebrewName: "אוטובוס", englishName: "bus" },
+  { id: 7, name: "Traffic Light Red", icon: "🔴", color: "bg-red-100 text-red-800", hebrewName: "רמזור", englishName: "traffic light red" },
+  { id: 8, name: "Traffic Light Green", icon: "🟢", color: "bg-green-100 text-green-800", hebrewName: "רמזור", englishName: "traffic light green" },
+  { id: 9, name: "Traffic Light NA", icon: "⚪", color: "bg-gray-100 text-gray-800", hebrewName: "רמזור", englishName: "traffic light na" },
+  { id: 10, name: "Pothole", icon: "🕳️", color: "bg-indigo-100 text-indigo-800", hebrewName: "בור", englishName: "pothole" },
+];
+
+// Alert types
+export const alertTypes = [
+  {
+    id: "box",
+    name: "Box Alert",
+    icon: "Square",
+    description: "Visual bounding box overlay",
+  },
+  {
+    id: "voice",
+    name: "Voice Alert", 
+    icon: "Volume2",
+    description: "Audio notification",
+  },
+  {
+    id: "focus",
+    name: "Focus Alert",
+    icon: "Target", 
+    description: "Camera focus tracking",
+  },
+];
+
+// Default enabled classes for each alert type - using exact names from labels.json
+// roadxpert_x1 model names
+const defaultBoxClasses = [
+  "person", "car", "bicycle", "motorcycle", "bus", "truck", "traffic light red", "traffic light green", "traffic light na"
+];
+
+const defaultFocusClasses = [
+  "person", "car"
+];
+
+const defaultVoiceClasses = [
+  "person", "car"
+];
+
+// Create name mapping for lookups - support both Hebrew and English
+const hebrewToIdMap = {};
+const englishToIdMap = {};
+const idToHebrewMap = {};
+const idToEnglishMap = {};
+
+detectionClasses.forEach(cls => {
+  hebrewToIdMap[cls.hebrewName] = cls.id;
+  englishToIdMap[cls.englishName] = cls.id;
+  idToHebrewMap[cls.id] = cls.hebrewName;
+  idToEnglishMap[cls.id] = cls.englishName;
+});
+
+const AlertsContext = createContext();
+
+export { AlertsContext }; // Export the context itself
+
+export const AlertsProvider = ({ children }) => {
+  // Initialize with defaults based on the original userState.js behavior
+  const getInitialAlerts = () => {
+    const initialAlerts = {};
+    
+    // Set default box alerts (enabled by default for specific classes)
+    detectionClasses.forEach(cls => {
+      if (defaultBoxClasses.includes(cls.englishName)) {
+        initialAlerts[`${cls.id}-box`] = true;
+      }
+    });
+    
+    return initialAlerts;
+  };
+
+  const getInitialRoi = () => {
+    const initialRoi = {};
+    
+    // Default all ROI to enabled
+    detectionClasses.forEach(cls => {
+      initialRoi[cls.id] = true;
+    });
+    
+    return initialRoi;
+  };
+
+  // Region of Interest state - default all to enabled
+  const [regionOfInterest, setRegionOfInterest] = useState(getInitialRoi);
+
+  // Alert configuration state - format: { "classId-alertType": boolean }
+  const [alerts, setAlerts] = useState(getInitialAlerts);
+
+  // User movement state
+  const [isUserOnMove, setIsUserOnMove] = useState(true);
+
+  // Helper: Get class ID from Hebrew name
+  const getClassIdFromHebrew = useCallback((hebrewName) => {
+    return hebrewToIdMap[hebrewName];
+  }, []);
+
+  // Helper: Get class ID from English name
+  const getClassIdFromEnglish = useCallback((englishName) => {
+    return englishToIdMap[englishName];
+  }, []);
+
+  // Helper: Get class ID from any name (Hebrew or English)
+  const getClassIdFromName = useCallback((name) => {
+    // Try English first (for roadxpert_x1), then Hebrew (for yolov11n)
+    return englishToIdMap[name] || hebrewToIdMap[name];
+  }, []);
+
+  // Helper: Get English name from class ID
+  const getEnglishFromClassId = useCallback((classId) => {
+    return idToEnglishMap[classId];
+  }, []);
+
+  // Helper: Get Hebrew name from class ID
+  const getHebrewFromClassId = useCallback((classId) => {
+    return idToHebrewMap[classId];
+  }, []);
+
+  // Alert enablement checkers - Note: order matters for dependencies
+  
+  // Define ROI checker first since box alerts depend on it
+  const isUserEnabledForRoi = useCallback((cls) => {
+    const classId = getClassIdFromName(cls);
+    if (!classId) return true; // Default to enabled if class not found
+    // Check if explicitly set, otherwise default to true
+    const roiKey = classId;
+    if (roiKey in regionOfInterest) {
+      return regionOfInterest[roiKey];
+    }
+    return true; // Default to enabled
+  }, [regionOfInterest, getClassIdFromName]);
+
+  const isUserEnabledForBox = useCallback((cls) => {
+    const classId = getClassIdFromName(cls);
+    
+    if (!classId) {
+      // Fallback to checking English name directly
+      const result = defaultBoxClasses.includes(cls);
+      return result;
+    }
+    // Check if explicitly set in alerts state, otherwise use default
+    const alertKey = `${classId}-box`;
+    if (alertKey in alerts) {
+      return alerts[alertKey];
+    }
+    // Default behavior: enabled for default classes
+    const defaultResult = defaultBoxClasses.includes(cls);
+    return defaultResult;
+  }, [alerts, getClassIdFromName]);
+
+  const isUserEnabledForFocus = useCallback((cls) => {
+    const classId = getClassIdFromName(cls);
+    if (!classId) {
+      return defaultFocusClasses.includes(cls);
+    }
+    // Focus alerts must be explicitly enabled
+    return alerts[`${classId}-focus`] === true;
+  }, [alerts, getClassIdFromName]);
+
+  const isUserEnabledForVoice = useCallback((cls) => {
+    const classId = getClassIdFromName(cls);
+    if (!classId) {
+      return defaultVoiceClasses.includes(cls);
+    }
+    // Voice alerts must be explicitly enabled
+    return alerts[`${classId}-voice`] === true;
+  }, [alerts, getClassIdFromName]);
+
+  // User movement checker
+  const getUserOnMove = useCallback(() => isUserOnMove, [isUserOnMove]);
+
+  // ROI management
+  const handleRegionToggle = useCallback((classId) => {
+    setRegionOfInterest((prev) => ({
+      ...prev,
+      [classId]: !prev[classId],
+    }));
+  }, []);
+
+  const toggleAllRegions = useCallback(() => {
+    const allEnabled = detectionClasses.every(
+      (cls) => regionOfInterest[cls.id]
+    );
+    const newState = {};
+    detectionClasses.forEach((cls) => {
+      newState[cls.id] = !allEnabled;
+    });
+    setRegionOfInterest(newState);
+  }, [regionOfInterest]);
+
+  // Alert management
+  const handleAlertToggle = useCallback((classId, alertType) => {
+    setAlerts((prev) => {
+      const newAlerts = {
+        ...prev,
+        [`${classId}-${alertType}`]: !prev[`${classId}-${alertType}`],
+      };
+      return newAlerts;
+    });
+  }, [alerts]);
+
+  const setBoxEnabled = useCallback((label, enabled) => {
+    const classId = getClassIdFromName(label);
+    if (classId) {
+      handleAlertToggle(classId, "box");
+    }
+  }, [getClassIdFromName, handleAlertToggle]);
+
+  const setFocusEnabled = useCallback((label, enabled) => {
+    const classId = getClassIdFromName(label);
+    if (classId) {
+      handleAlertToggle(classId, "focus");
+    }
+  }, [getClassIdFromName, handleAlertToggle]);
+
+  const setVoiceEnabled = useCallback((label, enabled) => {
+    const classId = getClassIdFromName(label);
+    if (classId) {
+      handleAlertToggle(classId, "voice");
+    }
+  }, [getClassIdFromName, handleAlertToggle]);
+
+  const setRoiEnabled = useCallback((label, enabled) => {
+    const classId = getClassIdFromName(label);
+    if (classId) {
+      handleRegionToggle(classId);
+    }
+  }, [getClassIdFromName, handleRegionToggle]);
+
+  // Helper: Get active alerts count for a class
+  const getActiveAlertsCount = useCallback((classId) => {
+    return alertTypes.filter((type) => alerts[`${classId}-${type.id}`]).length;
+  }, [alerts]);
+
+  // Helper: Get total active alerts count
+  const getTotalActiveAlertsCount = useCallback(() => {
+    return Object.values(alerts).filter(Boolean).length;
+  }, [alerts]);
+
+  // Helper: Get ROI enabled count
+  const getRoiEnabledCount = useCallback(() => {
+    return Object.values(regionOfInterest).filter(Boolean).length;
+  }, [regionOfInterest]);
+
+  // Helper: Get configured classes count
+  const getConfiguredClassesCount = useCallback(() => {
+    return detectionClasses.filter(
+      (cls) => getActiveAlertsCount(cls.id) > 0
+    ).length;
+  }, [getActiveAlertsCount]);
+
+  return (
+    <AlertsContext.Provider
+      value={{
+        // Data
+        detectionClasses,
+        alertTypes,
+        
+        // State
+        regionOfInterest,
+        setRegionOfInterest,
+        alerts,
+        setAlerts,
+        isUserOnMove,
+        setIsUserOnMove,
+        
+        // Alert enablement checkers (for render functions)
+        isUserEnabledForBox,
+        isUserEnabledForFocus,
+        isUserEnabledForVoice,
+        isUserEnabledForRoi,
+        getUserOnMove,
+        
+        // Legacy setters (for backward compatibility)
+        setBoxEnabled,
+        setFocusEnabled,
+        setVoiceEnabled,
+        setRoiEnabled,
+        
+        // ROI management
+        handleRegionToggle,
+        toggleAllRegions,
+        
+        // Alert management
+        handleAlertToggle,
+        
+        // Helpers
+        getActiveAlertsCount,
+        getTotalActiveAlertsCount,
+        getRoiEnabledCount,
+        getConfiguredClassesCount,
+        getClassIdFromHebrew,
+        getClassIdFromEnglish,
+        getEnglishFromClassId,
+        getHebrewFromClassId,
+      }}
+    >
+      {children}
+    </AlertsContext.Provider>
+  );
+};
+

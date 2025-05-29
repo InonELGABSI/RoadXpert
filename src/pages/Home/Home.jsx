@@ -8,10 +8,29 @@ import { useNavigate } from "react-router";
 import WelcomePopup from "@/components/WelcomePopup/WelcomePopup";
 import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
 import { AuroraBackground } from "@/components/ui/aurora-background";
+import { useAlerts } from "@/hooks/useAlerts.js";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
   const navigate = useNavigate();
+
+  // Get alert functions from context
+  const {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  } = useAlerts();
+
+  // Create alert functions object to pass to detect functions
+  const alertFunctions = {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  };
 
   // references
   const imageRef = useRef(null);
@@ -47,7 +66,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current)}
+              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions)}
             />
             {/* Upload Video Canvas */}
             <video
@@ -67,7 +86,9 @@ const Home = () => {
                   videoRef.current,
                   model,
                   canvasRef.current,
-                  detectionActiveRef
+                  detectionActiveRef,
+                  null,
+                  alertFunctions
                 )
               }
             />
@@ -89,7 +110,9 @@ const Home = () => {
                   cameraRef.current,
                   model, 
                   canvasRef.current,
-                  detectionActiveRef
+                  detectionActiveRef,
+                  null,
+                  alertFunctions
                 )
               }
             />

@@ -1,7 +1,6 @@
 import { renderBoxes } from "@/utils/renderBox";
 import { renderFocus } from "@/utils/renderFocus";
 import { renderVoiceMessage } from "@/utils/renderVoiceMessage";
-import { isUserOnMove } from "./userState";
 
 export const alertsOnFrame = (
     canvasRef,
@@ -9,33 +8,43 @@ export const alertsOnFrame = (
     scores_data,
     classes_data,
     ratios,
-    labels) => {
-            renderBoxes(
-              canvasRef,
-              boxes_data,
-              scores_data,
-              classes_data,
-              ratios,
-              labels
-            );
-            if (isUserOnMove())
-            {
-              renderFocus(
-                canvasRef,
-                boxes_data,
-                scores_data,
-                classes_data,
-                ratios,
-                labels
-              );
-          
-              renderVoiceMessage(
-                canvasRef,
-                boxes_data,
-                scores_data,
-                classes_data,
-                ratios,
-                labels
-              );
-            }
-}
+    labels,
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    isUserOnMove
+) => {
+    renderBoxes(
+      canvasRef,
+      boxes_data,
+      scores_data,
+      classes_data,
+      ratios,
+      labels,
+      isUserEnabledForBox,
+      isUserEnabledForRoi
+    );
+    if (isUserOnMove()) {
+      renderFocus(
+        canvasRef,
+        boxes_data,
+        scores_data,
+        classes_data,
+        ratios,
+        labels,
+        isUserEnabledForFocus,
+        isUserEnabledForRoi
+      );
+      renderVoiceMessage(
+        canvasRef,
+        boxes_data,
+        scores_data,
+        classes_data,
+        ratios,
+        labels,
+        isUserEnabledForVoice,
+        isUserEnabledForRoi
+      );
+    }
+};

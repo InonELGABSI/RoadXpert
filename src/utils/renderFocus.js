@@ -1,7 +1,5 @@
 import { isOnTimeout, setTimeoutNow } from "@/alerts/timeoutManager";
-import { isUserEnabledForFocus, isUserEnabledForRoi } from "../alerts/userState";
 import { annotationHitsRoi } from "@/alerts/roiUtils";
-
 
 /**
  * Dim the entire canvas and “punch holes” over the boxes whose
@@ -13,6 +11,8 @@ import { annotationHitsRoi } from "@/alerts/roiUtils";
  * @param {Uint8Array|Array}   classes_data
  * @param {[Number,Number]}    ratios       [xRatio, yRatio]
  * @param {Array<String>}      labels       class names
+ * @param {function} isUserEnabledForFocus - function to check if focus is enabled (from context)
+ * @param {function} isUserEnabledForRoi - function to check if ROI is enabled (from context)
  */
 export const renderFocus = (
     canvasRef,
@@ -20,7 +20,9 @@ export const renderFocus = (
     _scores_data,
     classes_data,
     ratios,
-    labels
+    labels,
+    isUserEnabledForFocus,
+    isUserEnabledForRoi
   ) => {
     const ctx = canvasRef.getContext("2d");
   
@@ -37,7 +39,7 @@ export const renderFocus = (
       y1 *= ratios[1];  y2 *= ratios[1];
       const detRect = { x1, y1, x2, y2 };
   
-      if (!annotationHitsRoi(cls, detRect)) continue;
+      if (!isUserEnabledForRoi(cls) || !annotationHitsRoi(cls, detRect, isUserEnabledForRoi)) continue;
   
       windows.push(detRect);
       coolDowns.add(cls);

@@ -4,12 +4,31 @@ import WebcamDialog from "@/components/WebcamDialog/WebcamDialog";
 import WelcomePopup from "@/components/WelcomePopup/WelcomePopup";
 import useLoadModel from "@/hooks/useLoadModel";
 import { detectVideo } from "@/utils/detect";
+import { useAlerts } from "@/hooks/useAlerts.js";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 const CameraView = () => {
   const { model, loading } = useLoadModel("roadxpert_x1");
   const navigate = useNavigate();
+
+  // Get alert functions from context
+  const {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  } = useAlerts();
+
+  // Create alert functions object to pass to detect functions
+  const alertFunctions = {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  };
 
   // references
   const cameraRef = useRef(null);
@@ -53,7 +72,9 @@ const CameraView = () => {
                   cameraRef.current,
                   model,
                   canvasRef.current,
-                  detectionActiveRef
+                  detectionActiveRef,
+                  null,
+                  alertFunctions
                 )
               }
             />
