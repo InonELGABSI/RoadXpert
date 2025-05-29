@@ -1,5 +1,5 @@
 import { activeVoiceMessage }    from "../alerts/activeVoiceMessage";
-import { isOnTimeout, setTimeoutNow } from "@/alerts/timeoutManager";
+import { isOnTimeout, setTimeoutNow, markClassDetected, shouldPlayVoice } from "@/alerts/timeoutManager";
 import { annotationHitsRoi }       from "@/alerts/roiUtils";
 
 /**
@@ -15,6 +15,7 @@ import { annotationHitsRoi }       from "@/alerts/roiUtils";
  * @param {Array<string>}      labels
  * @param {function} isUserEnabledForVoice - function to check if voice is enabled (from context)
  * @param {function} isUserEnabledForRoi - function to check if ROI is enabled (from context)
+ * @param {function} isUserEnabledForFocus - function to check if focus is enabled (from context)
  */
 export function renderVoiceMessage(
   _canvasRef,
@@ -24,14 +25,16 @@ export function renderVoiceMessage(
   ratios,
   labels,
   isUserEnabledForVoice,
-  isUserEnabledForRoi
+  isUserEnabledForRoi,
+  isUserEnabledForFocus = null
 ) {
   if (!window.speechSynthesis) return;
 
+  // First pass: mark all detected classes for synchronization
   for (let i = 0; i < classes_data.length; ++i) {
     const cls = labels[classes_data[i]];
     if (!isUserEnabledForVoice(cls)) continue;
-    if (isOnTimeout(cls, "voice")) continue;
+    
     /* Scale this detection to canvas space */
     let [y1, x1, y2, x2] = boxes_data.slice(i * 4, i * 4 + 4);
     x1 *= ratios[0];  x2 *= ratios[0];
@@ -40,7 +43,23 @@ export function renderVoiceMessage(
 
     if (!annotationHitsRoi(cls, box, isUserEnabledForRoi)) continue;
 
-    activeVoiceMessage(cls);
-    setTimeoutNow(cls, "voice");
+    // Check if focus is also enabled for this class
+    const focusEnabled = isUserEnabledForFocus ? isUserEnabledForFocus(cls) : false;
+    
+    if (focusEnabled) {
+      // If both voice and focus are enabled, use synchronized system
+      markClassDetected(cls, isUserEnabledForVoice, isUserEnabledForFocus);
+      
+      // Check if voice should play now (synchronized timing)
+      if (shouldPlayVoice(cls)) {
+        activeVoiceMessage(cls);
+      }
+    } else {
+      // If only voice is enabled, use traditional timeout system
+      if (isOnTimeout(cls, "voice")) continue;
+      
+      activeVoiceMessage(cls);
+      setTimeoutNow(cls, "voice");
+    }
   }
 }

@@ -1,10 +1,15 @@
-
 const LAST_TIME = new Map();
+const ALERT_ACTIVATED = new Map(); // Track when alerts were activated for each class (unified for voice+focus)
+const VOICE_PLAYED = new Map(); // Track if voice has already been played for current activation
 
 const TIMEOUT_MS = {
   voice: 10000,
   focus: 10000,
 };
+
+const ALERT_DURATION = 1000; // Voice/Focus shows for 1 second when synchronized
+const ALERT_COOLDOWN = 10000; // 10 second cooldown after alerts end
+const VOICE_ONLY_TIMEOUT = 10000; // Traditional voice timeout when focus is not enabled
 
 /**
  * Check whether an alert of <type> for <cls> is still cooling down.
@@ -13,6 +18,23 @@ const TIMEOUT_MS = {
  * @returns {boolean}         true → still on timeout, skip alert
  */
 export function isOnTimeout(cls, type) {
+  if (type === "focus") {
+    return isAlertOnCooldown(cls, type);
+  }
+  
+  if (type === "voice") {
+    // Check if this class has synchronized alerts (voice + focus together)
+    const alertActivated = ALERT_ACTIVATED.get(cls);
+    if (alertActivated && alertActivated.types.includes('voice') && alertActivated.types.includes('focus')) {
+      return isAlertOnCooldown(cls, type);
+    }
+    
+    // Fall back to traditional voice timeout for voice-only alerts
+    const key = `${type}|${cls}`;
+    const last = LAST_TIME.get(key) || 0;
+    return Date.now() - last < VOICE_ONLY_TIMEOUT;
+  }
+  
   const key   = `${type}|${cls}`;
   const last  = LAST_TIME.get(key) || 0;
   const limit = TIMEOUT_MS[type] ?? 0;
@@ -26,13 +48,194 @@ export function isOnTimeout(cls, type) {
  * @param {"voice"|"focus"} type
  */
 export function setTimeoutNow(cls, type) {
+  if (type === "focus") {
+    // Focus alerts are handled through markClassDetected
+    return;
+  }
+  
+  if (type === "voice") {
+    // Check if this is part of a synchronized alert
+    const alertActivated = ALERT_ACTIVATED.get(cls);
+    if (alertActivated && alertActivated.types.includes('voice') && alertActivated.types.includes('focus')) {
+      // Already handled by synchronized system
+      return;
+    }
+    
+    // Traditional voice-only timeout
+    LAST_TIME.set(`${type}|${cls}`, Date.now());
+    return;
+  }
+  
   LAST_TIME.set(`${type}|${cls}`, Date.now());
 }
 
+/**
+ * Mark that this class was detected (for alert tracking)
+ * @param {string} cls
+ * @param {function} isUserEnabledForVoice - function to check if voice is enabled
+ * @param {function} isUserEnabledForFocus - function to check if focus is enabled
+ */
+export function markClassDetected(cls, isUserEnabledForVoice = null, isUserEnabledForFocus = null) {
+  // Clean expired timeouts first
+  cleanExpiredAlertTimeouts();
+  
+  const now = Date.now();
+  const lastActivated = ALERT_ACTIVATED.get(cls);
+  
+  // Determine which alert types are enabled
+  const voiceEnabled = isUserEnabledForVoice ? isUserEnabledForVoice(cls) : false;
+  const focusEnabled = isUserEnabledForFocus ? isUserEnabledForFocus(cls) : false;
+  
+  // If neither are enabled, do nothing
+  if (!voiceEnabled && !focusEnabled) return;
+  
+  // If alerts are not on cooldown and haven't been activated recently, activate them
+  if (!lastActivated && !isAlertOnCooldown(cls)) {
+    const alertTypes = [];
+    if (voiceEnabled) alertTypes.push('voice');
+    if (focusEnabled) alertTypes.push('focus');
+    
+    activateAlerts(cls, alertTypes);
+  }
+}
+
+/**
+ * Check if focus should be active for this class
+ * @param {string} cls
+ * @returns {boolean}
+ */
+export function shouldShowFocus(cls) {
+  // Clean expired timeouts first
+  cleanExpiredAlertTimeouts();
+  
+  const alertActivated = ALERT_ACTIVATED.get(cls);
+  if (!alertActivated || !alertActivated.types.includes('focus')) return false;
+  
+  const now = Date.now();
+  const timeSinceActivation = now - alertActivated.time;
+  
+  // Show focus for exactly 1 second after activation
+  return timeSinceActivation <= ALERT_DURATION;
+}
+
+/**
+ * Check if voice should be played for this class (synchronized alerts)
+ * @param {string} cls
+ * @returns {boolean}
+ */
+export function shouldPlayVoice(cls) {
+  const alertActivated = ALERT_ACTIVATED.get(cls);
+  if (!alertActivated || !alertActivated.types.includes('voice')) return false;
+  
+  // Check if voice has already been played for this activation
+  const voicePlayedKey = `${cls}_${alertActivated.time}`;
+  if (VOICE_PLAYED.get(voicePlayedKey)) return false;
+  
+  // Mark voice as played and return true to play it once
+  VOICE_PLAYED.set(voicePlayedKey, true);
+  return true;
+}
+
+/**
+ * Check if alerts are on cooldown for this class
+ * @param {string} cls
+ * @returns {boolean}
+ */
+function isAlertOnCooldown(cls) {
+  const alertActivated = ALERT_ACTIVATED.get(cls);
+  if (!alertActivated) return false;
+  
+  const now = Date.now();
+  const timeSinceActivation = now - alertActivated.time;
+  
+  // Cooldown period: alert duration + cooldown time
+  const totalCooldownTime = ALERT_DURATION + ALERT_COOLDOWN;
+  const onCooldown = timeSinceActivation < totalCooldownTime;
+  
+  if (onCooldown && timeSinceActivation > ALERT_DURATION) {
+    const remainingCooldown = totalCooldownTime - timeSinceActivation;
+    const remainingSeconds = Math.ceil(remainingCooldown / 1000);
+    const alertTypeText = alertActivated.types.join(' + ');
+    console.log(`❄️ ${cls} ${alertTypeText} cooldown: ${remainingSeconds}s remaining`);
+  }
+  
+  return onCooldown;
+}
+
+/**
+ * Clean expired alert timeouts automatically
+ */
+function cleanExpiredAlertTimeouts() {
+  const now = Date.now();
+  const totalCooldownTime = ALERT_DURATION + ALERT_COOLDOWN;
+  
+  for (const [cls, alertData] of ALERT_ACTIVATED.entries()) {
+    const timeSinceActivation = now - alertData.time;
+    
+    // If cooldown period has expired, clean the timeout
+    if (timeSinceActivation >= totalCooldownTime) {
+      const alertTypeText = alertData.types.join(' + ');
+      console.log(`🧹 Cleaned ${alertTypeText} timeout for ${cls} - ready to activate again`);
+      ALERT_ACTIVATED.delete(cls);
+      
+      // Clean associated voice played flags
+      const voicePlayedKey = `${cls}_${alertData.time}`;
+      VOICE_PLAYED.delete(voicePlayedKey);
+    }
+  }
+}
+
+/**
+ * Activate alerts for this class
+ * @param {string} cls
+ * @param {Array<string>} alertTypes - Array of alert types: ['voice', 'focus']
+ */
+function activateAlerts(cls, alertTypes) {
+  const now = Date.now();
+  const alertTypeText = alertTypes.join(' + ');
+  
+  console.log(`🎯 ${alertTypeText} activated for ${cls} - will show for 1 second`);
+  
+  ALERT_ACTIVATED.set(cls, {
+    time: now,
+    types: alertTypes
+  });
+  
+  // Schedule logging when alerts deactivate
+  setTimeout(() => {
+    console.log(`🎯 ${alertTypeText} deactivated for ${cls} - starting 10s cooldown`);
+  }, ALERT_DURATION);
+  
+  // Schedule cleanup after total cooldown time
+  setTimeout(() => {
+    const currentAlert = ALERT_ACTIVATED.get(cls);
+    if (currentAlert && currentAlert.time === now) {
+      console.log(`🧹 Auto-cleaned ${alertTypeText} timeout for ${cls} - ready to activate again`);
+      ALERT_ACTIVATED.delete(cls);
+      
+      // Clean associated voice played flags
+      const voicePlayedKey = `${cls}_${now}`;
+      VOICE_PLAYED.delete(voicePlayedKey);
+    }
+  }, ALERT_DURATION + ALERT_COOLDOWN);
+}
+
 export function clearTimeoutFor(cls, type) {
+  if (type === "focus" || type === "voice") {
+    const alertData = ALERT_ACTIVATED.get(cls);
+    if (alertData) {
+      const voicePlayedKey = `${cls}_${alertData.time}`;
+      VOICE_PLAYED.delete(voicePlayedKey);
+    }
+    ALERT_ACTIVATED.delete(cls);
+    return;
+  }
+  
   LAST_TIME.delete(`${type}|${cls}`);
 }
 
 export function clearAllTimeouts() {
   LAST_TIME.clear();
+  ALERT_ACTIVATED.clear();
+  VOICE_PLAYED.clear();
 }

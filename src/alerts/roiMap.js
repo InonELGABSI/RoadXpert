@@ -36,8 +36,10 @@ export const classToRoiTypeMap = {
   "אופנוע": "pathway",
   "אוטובוס": "pathway",
   "משאית": "pathway",
-  "רמזור": "topScreen",
-  "תמרור עצור": "topScreen",
+  "רמזור אדום": "topScreen",
+  "רמזור ירוק": "topScreen",
+  "רמזור לא זמין": "topScreen",
+  "בור": "pathway",
   
   // English names (from roadxpert_x1_1_web_model/labels.json)
   "person": "pathway",

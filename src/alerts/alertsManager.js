@@ -34,7 +34,8 @@ export const alertsOnFrame = (
         ratios,
         labels,
         isUserEnabledForFocus,
-        isUserEnabledForRoi
+        isUserEnabledForRoi,
+        isUserEnabledForVoice
       );
       renderVoiceMessage(
         canvasRef,
@@ -44,7 +45,8 @@ export const alertsOnFrame = (
         ratios,
         labels,
         isUserEnabledForVoice,
-        isUserEnabledForRoi
+        isUserEnabledForRoi,
+        isUserEnabledForFocus
       );
     }
 };
