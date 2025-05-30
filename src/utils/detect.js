@@ -100,12 +100,14 @@ export const detect = async (
     const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
     const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight);
 
-    // const inferenceStartTime = performance.now();
+    const inferenceStartTime = performance.now();
     const res = model.net.execute(input);
     await res.data();
-    // const inferenceEndTime = performance.now();
-    // console.log(`Inference runtime: ${(inferenceEndTime - inferenceStartTime).toFixed(2)} ms`);
-    // console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
+    const inferenceEndTime = performance.now();
+    
+    const inferenceTime = (inferenceEndTime - inferenceStartTime).toFixed(2);
+    
+    // Detection logging removed for cleaner console output
 
     const transRes = res.transpose([0, 2, 1]);
     const boxes = tf.tidy(() => {
@@ -178,6 +180,26 @@ export const detect = async (
   }
 };
 
+// Global detection ID counter to manage detection loops
+let globalDetectionId = 0;
+
+/**
+ * Force stop all detection loops - useful when switching runtimes
+ */
+export const stopAllDetection = () => {
+  const previousId = globalDetectionId;
+  globalDetectionId = 999999; // Set to a high number to stop all current loops
+  console.log(`🛑 Force stopping all detection loops (previous max ID: ${previousId})`);
+  return previousId;
+};
+
+/**
+ * Reset detection ID counter
+ */
+export const resetDetectionId = () => {
+  globalDetectionId = 0;
+  console.log('🔄 Reset detection ID counter');
+};
 
 /**
  * Function to detect video from every source.
@@ -194,6 +216,16 @@ export const detectVideo = (
   alertFunctions = null,
   sensitivity = 0.5 // Confidence threshold (0.2 to 0.9)
 ) => {
+  // Create a unique ID for this detection loop
+  const currentDetectionId = ++globalDetectionId;
+  const sourceInfo = vidSource.src ? `Video(${vidSource.src.split('/').pop()})` : 'Camera';
+  const currentBackend = tf.getBackend();
+  
+  console.log(`🎬 Starting detection loop ID: ${currentDetectionId} on ${currentBackend} backend`);
+  console.log(`📹 Source: ${sourceInfo}`);
+  console.log(`🧠 Model: ${model.name}`);
+  console.log(`📐 Model Input Shape: [${model.inputShape.join(', ')}]`);
+  
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
   let runtimeSum = 0; // Sum the delta times for the current batch
@@ -203,6 +235,14 @@ export const detectVideo = (
   let totalRuntimeSum = 0;
 
   const detectFrame = async () => {
+    // Check if this detection loop should stop (newer one started)
+    if (currentDetectionId !== globalDetectionId) {
+      console.log(`⏹️ Stopping detection loop ID: ${currentDetectionId} (newer loop ${globalDetectionId} active)`);
+      const ctx = canvasRef.getContext("2d");
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      return;
+    }
+
     // If detection is inactive, update the global_frame_runtime once and stop.
     if (!activeRef.current) {
       if (setPerformanceData && totalFrameCount > 0) {
@@ -214,6 +254,7 @@ export const detectVideo = (
       }
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      console.log(`🛑 Detection loop ID: ${currentDetectionId} stopped (activeRef = false)`);
       return;
     }
 
@@ -252,7 +293,12 @@ export const detectVideo = (
 
     // Process detection on the current frame and continue the loop
     detect(vidSource, model, canvasRef, () => {
-      requestAnimationFrame(detectFrame);
+      // Only continue if this is still the active detection loop
+      if (currentDetectionId === globalDetectionId) {
+        requestAnimationFrame(detectFrame);
+      } else {
+        console.log(`⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`);
+      }
     }, alertFunctions, sensitivity);
   };
 

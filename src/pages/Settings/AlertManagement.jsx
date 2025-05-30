@@ -1,5 +1,6 @@
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
+import RuntimeSelector from "@/components/ui/RuntimeSelector";
 import {
   Card,
   CardContent,
@@ -185,6 +186,22 @@ export default function AlertManagement() {
               </div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Runtime Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Model Runtime
+          </CardTitle>
+          <CardDescription>
+            Choose between GPU acceleration (WebGL) or CPU processing (WebAssembly)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RuntimeSelector compact={true} showDebugInfo={true} />
         </CardContent>
       </Card>
 

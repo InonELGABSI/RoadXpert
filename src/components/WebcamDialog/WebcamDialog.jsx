@@ -2,14 +2,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
+import { useRuntime } from "@/contexts/RuntimeContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
+import * as tf from "@tensorflow/tfjs";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(true);
   const webcam = new Webcam();
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
+  const { runtime } = useRuntime(); // Get runtime context
 
   // Get alert functions from context
   const {
@@ -30,6 +33,22 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     getUserOnMove
   };
 
+  // Function to restart detection
+  const restartDetection = () => {
+    if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
+      console.log('📷 Restarting webcam detection');
+      detectVideo(
+        cameraRef.current,
+        model,
+        WebcamRef.current,
+        detectionActiveRef,
+        null,
+        alertFunctions,
+        sensitivity
+      );
+    }
+  };
+
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => {
@@ -44,6 +63,21 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }
     }
   }, [open, cameraRef, webcam]);
+
+  // Restart detection when model/runtime changes
+  useEffect(() => {
+    if (model.net && open) {
+      console.log(`🎯 Webcam model ready with runtime: ${runtime}`);
+      console.log(`🧠 Model name: ${model.name}`);
+      console.log(`📐 Model input shape: [${model.inputShape.join(', ')}]`);
+      
+      // Longer delay to ensure backend switch is fully complete
+      setTimeout(() => {
+        console.log(`🔄 Starting webcam detection restart with ${tf.getBackend()} backend`);
+        restartDetection();
+      }, 200);
+    }
+  }, [model.net, runtime, open]);
 
   return (
     <div className="flex flex-col w-screen h-[100dvh]">

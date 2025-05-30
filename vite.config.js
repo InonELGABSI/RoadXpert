@@ -39,6 +39,10 @@ export default defineConfig({
         {
           src: 'node_modules/onnxruntime-web/dist/*.wasm',
           dest: 'static/js'
+        },
+        {
+          src: 'node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm',
+          dest: '.'  // Copy to root directory for easier access
         }
       ]
     })
@@ -50,6 +54,12 @@ export default defineConfig({
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp'
+    },
+    // Configure MIME types for WASM files
+    middlewareMode: false,
+    // Add WASM file serving configuration
+    fs: {
+      allow: ['.']
     }
   },
   resolve: {
@@ -61,4 +71,25 @@ export default defineConfig({
     },
   },
   assetsInclude: ['**/*.wasm', '**/*.onnx'],
+  // Configure WASM file serving with proper MIME type
+  define: {
+    global: 'globalThis',
+  },
+  build: {
+    target: 'esnext',
+    rollupOptions: {
+      external: [],
+      output: {
+        // Ensure WASM files are properly handled
+        assetFileNames: (assetInfo) => {
+          const info = assetInfo.name.split('.');
+          const extType = info[info.length - 1];
+          if (/\.(wasm)$/i.test(assetInfo.name)) {
+            return `assets/[name].[hash][extname]`;
+          }
+          return `assets/[name].[hash][extname]`;
+        }
+      }
+    }
+  }
 });

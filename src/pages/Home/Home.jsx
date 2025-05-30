@@ -2,8 +2,10 @@ import React, { useEffect, useRef } from "react";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { Button } from "@/components/ui/button";
 import { SelectModel } from "@/components/ui/combobox";
+import RuntimeSelector from "@/components/ui/RuntimeSelector";
 import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
+import { useRuntime } from "@/contexts/RuntimeContext";
 import { useNavigate } from "react-router";
 import WelcomePopup from "@/components/WelcomePopup/WelcomePopup";
 import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
@@ -12,6 +14,7 @@ import { useAlerts } from "@/hooks/useAlerts.js";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
+  const { runtime } = useRuntime(); // Get runtime context
   const navigate = useNavigate();
 
   // Get alert functions from context
@@ -41,9 +44,50 @@ const Home = () => {
   // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
   const detectionActiveRef = useRef(true);
 
+  // Function to restart detection for active videos
+  const restartActiveDetection = () => {
+    console.log('🔄 Restarting detection with new runtime/model');
+    
+    // Check if video elements are playing and restart detection
+    if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
+      console.log('📹 Restarting video detection');
+      detectVideo(
+        videoRef.current,
+        model,
+        canvasRef.current,
+        detectionActiveRef,
+        null,
+        alertFunctions,
+        sensitivity
+      );
+    }
+    
+    if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
+      console.log('📷 Restarting camera detection');
+      detectVideo(
+        cameraRef.current,
+        model,
+        canvasRef.current,
+        detectionActiveRef,
+        null,
+        alertFunctions,
+        sensitivity
+      );
+    }
+  };
+
   useEffect(() => {
     console.log(loading.loading);
   }, [loading.loading]);
+
+  // Restart detection when model changes (due to runtime switch or model change)
+  useEffect(() => {
+    if (model.net && !loading.loading) {
+      console.log(`🎯 Model ready with runtime: ${runtime}`);
+      // Small delay to ensure model is fully loaded and ready
+      setTimeout(restartActiveDetection, 100);
+    }
+  }, [model.net, runtime, loading.loading]);
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
@@ -58,9 +102,12 @@ const Home = () => {
         </AuroraBackground>
       ) : (
         <>
-          <div className="flex flex-col items-center gap-3 my-8">
-            <p className="text-xl">Select Model:</p>
-            <SelectModel model={model} setModelName={setModelName} />
+          <div className="flex flex-col items-center gap-6 my-8">
+            <div className="flex flex-col items-center gap-3">
+              <p className="text-xl">Select Model:</p>
+              <SelectModel model={model} setModelName={setModelName} />
+            </div>
+            <RuntimeSelector />
           </div>
           <div className="content">
             {/* Upload Image Canvas */}
