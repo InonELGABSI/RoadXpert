@@ -104,8 +104,8 @@ const Home = () => {
         <>
           <div className="flex flex-col items-center gap-6 my-8">
             <div className="flex flex-col items-center gap-3">
-              <p className="text-xl">Select Model:</p>
-              <SelectModel model={model} setModelName={setModelName} />
+            <p className="text-xl">Select Model:</p>
+            <SelectModel model={model} setModelName={setModelName} />
             </div>
             <RuntimeSelector />
           </div>

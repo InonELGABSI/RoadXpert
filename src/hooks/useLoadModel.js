@@ -29,21 +29,21 @@ const useLoadModel = (initialModelName = "roadxpert_x1_1") => {
         await tf.ready();
         
         const loadStartTime = performance.now();
-        const modelUrl = `${modelName}_web_model/model.json`;
+      const modelUrl = `${modelName}_web_model/model.json`;
         
         console.log(`📥 Loading model from: ${modelUrl}`);
-        const net = await tf.loadGraphModel(modelUrl, {
-          onProgress: (fractions) => {
-            setLoading({ loading: true, progress: fractions });
+      const net = await tf.loadGraphModel(modelUrl, {
+        onProgress: (fractions) => {
+          setLoading({ loading: true, progress: fractions });
             console.log(`📊 Model loading progress: ${(fractions * 100).toFixed(1)}%`);
-          },
-        });
+        },
+      });
         
         console.log(`🔥 Warming up model on ${tf.getBackend()} backend...`);
-        // warming up המודל
-        const dummyInput = tf.ones(net.inputs[0].shape);
+      // warming up המודל
+      const dummyInput = tf.ones(net.inputs[0].shape);
         const warmupStartTime = performance.now();
-        const warmupResults = net.execute(dummyInput);
+      const warmupResults = net.execute(dummyInput);
         await warmupResults.data(); // Ensure warmup completes
         const warmupEndTime = performance.now();
         
@@ -51,14 +51,14 @@ const useLoadModel = (initialModelName = "roadxpert_x1_1") => {
         const totalLoadTime = (loadEndTime - loadStartTime).toFixed(2);
         const warmupTime = (warmupEndTime - warmupStartTime).toFixed(2);
 
-        setLoading({ loading: false, progress: 1 });
-        setModel({
-          net,
-          inputShape: net.inputs[0].shape,
-          name: modelName,
-        });
+      setLoading({ loading: false, progress: 1 });
+      setModel({
+        net,
+        inputShape: net.inputs[0].shape,
+        name: modelName,
+      });
 
-        tf.dispose([warmupResults, dummyInput]);
+      tf.dispose([warmupResults, dummyInput]);
         
         // Enhanced success logging
         console.group(`✅ Model Loaded Successfully`);

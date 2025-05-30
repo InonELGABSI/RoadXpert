@@ -1,6 +1,7 @@
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
 import { useRuntime } from "@/contexts/RuntimeContext.jsx";
+import { stopAllDetection } from "@/utils/detect";
 import {
   Card,
   CardContent,
@@ -46,6 +47,12 @@ export default function AlertManagement() {
   const [memoryInfo, setMemoryInfo] = useState(null);
   const [backendInfo, setBackendInfo] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
+  const [performanceData, setPerformanceData] = useState({
+    fps: 0,
+    frame_runtime: 0,
+    inferenceTime: 0,
+    isActive: false
+  });
 
   // Performance level mapping
   const performanceLevels = {
@@ -93,6 +100,68 @@ export default function AlertManagement() {
           current: tf.getBackend(),
           available: ['wasm', 'webgl']
         });
+        
+        // Load historical FPS data for current runtime
+        const loadHistoricalFps = () => {
+          try {
+            const history = JSON.parse(localStorage.getItem('fpsHistory') || '[]');
+            console.log('🔍 Loading FPS history from localStorage:', history);
+            
+            // Debug: Show what we're comparing
+            console.log(`🔍 Comparing runtime values:`);
+            console.log(`  - RuntimeContext.runtime: "${runtime}"`);
+            console.log(`  - tf.getBackend(): "${tf.getBackend()}"`);
+            if (history.length > 0) {
+              console.log(`  - Sample entry.runtime: "${history[0].runtime}"`);
+            }
+            
+            // Use tf.getBackend() for filtering since that's what was used when saving
+            const currentBackend = tf.getBackend();
+            const currentRuntimeHistory = history.filter(entry => entry.runtime === currentBackend);
+            console.log(`🎯 Filtered history for backend ${currentBackend}:`, currentRuntimeHistory);
+            
+            if (currentRuntimeHistory.length > 0) {
+              const avgFps = currentRuntimeHistory.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeHistory.length;
+              const avgFrameTime = currentRuntimeHistory.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeHistory.length;
+              
+              console.log(`📊 Calculated averages - FPS: ${avgFps.toFixed(2)}, Frame Time: ${avgFrameTime.toFixed(2)}`);
+              
+              setPerformanceData({
+                fps: avgFps.toFixed(2),
+                frame_runtime: avgFrameTime.toFixed(2),
+                sampleCount: currentRuntimeHistory.length,
+                runtime: runtime,
+                isActive: true,
+                isHistorical: true
+              });
+            } else {
+              console.log(`⚠️ No FPS history found for backend: ${currentBackend}`);
+              setPerformanceData(prev => ({
+                ...prev,
+                isActive: false,
+                isHistorical: false
+              }));
+            }
+          } catch (error) {
+            console.error('Error loading FPS history:', error);
+          }
+        };
+
+        loadHistoricalFps();
+        
+        // Also check for live data if available
+        if (window.globalPerformanceData && window.globalPerformanceData.runtime === runtime) {
+          const age = Date.now() - window.globalPerformanceData.lastUpdated;
+          if (age < 10000) { // If data is less than 10 seconds old
+            setPerformanceData(prev => ({
+              ...prev,
+              ...window.globalPerformanceData,
+              isActive: true,
+              isHistorical: false
+            }));
+          }
+        }
+        
       } catch (error) {
         console.error('Error getting TensorFlow info:', error);
       }
@@ -191,6 +260,11 @@ export default function AlertManagement() {
         return false;
     }
   };
+
+  // Effect to stop all detection when the component mounts
+  useEffect(() => {
+    stopAllDetection();
+  }, []);
 
   return (
     <>
@@ -324,6 +398,66 @@ export default function AlertManagement() {
                     <div className="text-muted-foreground">Loading...</div>
                   )}
                 </div>
+              </div>
+            </div>
+
+            {/* Performance Metrics */}
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-medium text-sm text-blue-900">
+                  Historical Performance Data
+                </h4>
+                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+                  Detection Paused
+                </Badge>
+              </div>
+              <p className="text-xs text-blue-600 mb-3">
+                Live detection is paused while in settings. Data shown reflects recent performance.
+              </p>
+              <div className="space-y-1 text-sm">
+                {performanceData.isActive ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg FPS:</span>
+                      <span className="font-medium text-green-700">{performanceData.fps}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg Frame Time:</span>
+                      <span className="font-medium text-green-700">{performanceData.frame_runtime}ms</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Quality:</span>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${
+                          parseFloat(performanceData.fps) >= 20 ? 'bg-green-100 text-green-700' :
+                          parseFloat(performanceData.fps) >= 10 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {parseFloat(performanceData.fps) >= 20 ? 'Excellent' :
+                         parseFloat(performanceData.fps) >= 10 ? 'Good' : 'Poor'}
+                      </Badge>
+                    </div>
+                    {performanceData.sampleCount && (
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Samples:</span>
+                        <span className="font-medium text-blue-600">
+                          {performanceData.sampleCount}/10
+                          {performanceData.isHistorical && (
+                            <span className="text-xs text-blue-500 ml-1">(saved)</span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-blue-600 text-center py-2">
+                    <span className="text-sm">No performance data for {getBackendLabel(runtime)}</span>
+                    <br />
+                    <span className="text-xs text-blue-500">Start detection to collect FPS data</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
