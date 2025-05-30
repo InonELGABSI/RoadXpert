@@ -70,6 +70,7 @@ export { AlertsContext }; // Export the context itself
 const STORAGE_KEYS = {
   ALERTS: 'alertsConfig',
   ROI: 'regionOfInterest', 
+  ROI_VISIBILITY: 'roiVisibility',
   SENSITIVITY: 'alertsSensitivity',
   FOCUS_DURATION: 'alertsFocusDuration',
   USER_ON_MOVE: 'alertsUserOnMove'
@@ -145,6 +146,11 @@ export const AlertsProvider = ({ children }) => {
     loadFromStorage(STORAGE_KEYS.FOCUS_DURATION, 1)
   );
 
+  // ROI visibility state - controls whether ROI polygons are displayed on camera
+  const [roiVisibility, setRoiVisibility] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ROI_VISIBILITY, true)
+  );
+
   // Auto-save to localStorage when state changes
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
@@ -170,6 +176,16 @@ export const AlertsProvider = ({ children }) => {
     saveToStorage(STORAGE_KEYS.FOCUS_DURATION, focusDuration);
     console.log('💾 Focus duration setting saved to localStorage');
   }, [focusDuration]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ROI_VISIBILITY, roiVisibility);
+    console.log('💾 ROI visibility setting saved to localStorage');
+    
+    // Clear ROI rendering cache when visibility setting changes
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
+  }, [roiVisibility]);
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {
@@ -256,6 +272,11 @@ export const AlertsProvider = ({ children }) => {
       ...prev,
       [classId]: !prev[classId],
     }));
+    
+    // Clear ROI rendering cache when ROI settings change
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
   }, []);
 
   const toggleAllRegions = useCallback(() => {
@@ -267,6 +288,11 @@ export const AlertsProvider = ({ children }) => {
       newState[cls.id] = !allEnabled;
     });
     setRegionOfInterest(newState);
+    
+    // Clear ROI rendering cache when ROI settings change
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
   }, [regionOfInterest]);
 
   // Alert management
@@ -352,6 +378,8 @@ export const AlertsProvider = ({ children }) => {
         setSensitivity,
         focusDuration,
         setFocusDuration,
+        roiVisibility,
+        setRoiVisibility,
         
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,

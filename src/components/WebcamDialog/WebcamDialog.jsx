@@ -21,7 +21,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
-    sensitivity
+    sensitivity,
+    roiVisibility
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -30,7 +31,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
+    getUserOnMove,
+    roiVisibility
   };
 
   // Function to restart detection

@@ -37,7 +37,9 @@ export default function AlertManagement() {
     sensitivity,
     setSensitivity,
     focusDuration,
-    setFocusDuration
+    setFocusDuration,
+    roiVisibility,
+    setRoiVisibility
   } = useAlerts();
 
   const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
@@ -174,36 +176,68 @@ export default function AlertManagement() {
 
   // Initialize model performance based on current runtime (only on mount)
   useEffect(() => {
-    if (!isInitialized && runtime) {
-      // First, try to get the saved performance level from localStorage
-      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
-      
-      if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
-        // Always prioritize the saved performance level if it exists and is valid
-        console.log(`🔄 Restoring saved performance level: ${savedPerformanceLevel}`);
-        setModelPerformance(savedPerformanceLevel);
+    const initializePerformanceLevel = async () => {
+      if (!isInitialized && runtime) {
+        // First, check what runtime is actually running
+        const actualBackend = tf.getBackend();
+        console.log(`🔍 Initialization Check - Context Runtime: ${runtime}, Actual Backend: ${actualBackend}`);
         
-        // Check if we need to update the runtime to match the saved performance
-        const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
-        if (savedLevelRuntime !== runtime) {
-          console.log(`🔄 Updating runtime to match saved performance: ${runtime} → ${savedLevelRuntime}`);
-          switchRuntime(savedLevelRuntime);
+        // Check if RuntimeContext is out of sync with actual backend
+        if (runtime !== actualBackend) {
+          console.log(`⚠️ RuntimeContext mismatch detected! Context: ${runtime}, Actual: ${actualBackend}`);
+          console.log(`🔄 Syncing RuntimeContext to match actual backend...`);
+          
+          // Update RuntimeContext to match actual backend
+          try {
+            await switchRuntime(actualBackend);
+            console.log(`✅ RuntimeContext synced to: ${actualBackend}`);
+          } catch (error) {
+            console.warn(`❌ Failed to sync RuntimeContext:`, error);
+          }
         }
-      } else {
-        // No saved level, find a matching one for current runtime
-        const matchingLevel = Object.keys(performanceLevels).find(
-          level => performanceLevels[level].runtime === runtime && !performanceLevels[level].disabled
+        
+        // Find the performance level that matches the actual running backend
+        const actualMatchingLevel = Object.keys(performanceLevels).find(
+          level => performanceLevels[level].runtime === actualBackend && !performanceLevels[level].disabled
         );
         
-        if (matchingLevel && matchingLevel !== modelPerformance) {
-          console.log(`🔄 Initializing performance level to match runtime: ${runtime} → ${matchingLevel}`);
-          setModelPerformance(matchingLevel);
-          localStorage.setItem('modelPerformanceLevel', matchingLevel);
+        // Try to get the saved performance level from localStorage
+        const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
+        
+        if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
+          const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+          
+          // Check if the saved level matches the actual runtime
+          if (savedLevelRuntime === actualBackend) {
+            // Perfect match - use the saved preference
+            console.log(`✅ Saved performance level matches actual runtime: ${savedPerformanceLevel} (${actualBackend})`);
+            setModelPerformance(savedPerformanceLevel);
+          } else {
+            // Mismatch - the system fell back to a different runtime
+            console.log(`⚠️ Runtime mismatch detected!`);
+            console.log(`   Saved: ${savedPerformanceLevel} (${savedLevelRuntime})`);
+            console.log(`   Actual: ${actualMatchingLevel} (${actualBackend})`);
+            
+            if (actualMatchingLevel) {
+              // Update to match actual runtime
+              console.log(`🔄 Updating UI to match actual runtime: ${actualMatchingLevel}`);
+              setModelPerformance(actualMatchingLevel);
+              localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
+            }
+          }
+        } else if (actualMatchingLevel) {
+          // No saved preference, set based on actual runtime
+          console.log(`🔄 No saved preference, setting based on actual runtime: ${actualMatchingLevel}`);
+          setModelPerformance(actualMatchingLevel);
+          localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
         }
+        
+        setIsInitialized(true);
       }
-      setIsInitialized(true);
-    }
-  }, [runtime, isInitialized, modelPerformance, performanceLevels, switchRuntime]);
+    };
+
+    initializePerformanceLevel();
+  }, [runtime, isInitialized, performanceLevels, switchRuntime]);
 
   // Handle performance level change
   const handlePerformanceChange = async (newPerformance) => {
@@ -569,7 +603,24 @@ export default function AlertManagement() {
             Enable region-based detection for specific areas in the camera view
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-sm font-medium">Show ROI on Camera</Label>
+              <p className="text-sm text-muted-foreground mr-4">
+                Display ROI polygons overlay on camera view.
+                <br />
+                Note: ROI areas are only visible when at least <span className="text-red-500">one detection class has ROI enabled</span> for that area.
+              </p>
+            </div>
+            <Switch
+              checked={roiVisibility}
+              onCheckedChange={setRoiVisibility}
+            />
+          </div>
+          
+          <Separator />
+          
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <Label className="text-sm font-medium">Global ROI Control</Label>

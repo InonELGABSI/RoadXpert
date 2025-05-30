@@ -1,5 +1,5 @@
 import { alertsOnFrame } from "@/alerts/alertsManager";
-import { roiMap } from "@/alerts/roiMap"; // ROI definitions
+import { roiMap, classToRoiTypeMap } from "@/alerts/roiMap"; // ROI definitions
 import * as tf from "@tensorflow/tfjs";
 
 const loadedLabelsCache = {};
@@ -46,12 +46,43 @@ const preprocess = (source, modelWidth, modelHeight) => {
 
 /**
  * renderROIs draws ROI polygons (from the roiMap) on the given canvas.
+ * Only draws ROI areas that have at least one class with ROI enabled.
  */
-function renderROIs(canvasRef, roiMap) {
-  const ctx = canvasRef.getContext("2d");
+function renderROIs(canvasRef, roiMap, isUserEnabledForRoi = null, roiVisibility = true) {
+  // Early exit for performance - avoid all processing if ROI is disabled globally
+  if (!roiVisibility || !isUserEnabledForRoi) {
+    return;
+  }
 
-  Object.keys(roiMap).forEach((objectClass) => {
-    const roi = roiMap[objectClass];
+  const ctx = canvasRef.getContext("2d");
+  
+  // Cache the active ROI areas to avoid recalculating every frame
+  // Only recalculate if we haven't cached this combination before
+  const roiCacheKey = `roi_visibility_${roiVisibility}`;
+  if (!renderROIs._cache || renderROIs._lastCacheKey !== roiCacheKey) {
+    const activeRoiAreas = new Set();
+    
+    // Check all classes to see which ROI areas have at least one enabled class
+    Object.entries(classToRoiTypeMap).forEach(([className, roiType]) => {
+      if (isUserEnabledForRoi(className)) {
+        activeRoiAreas.add(roiType);
+      }
+    });
+    
+    // Cache the results
+    renderROIs._cache = activeRoiAreas;
+    renderROIs._lastCacheKey = roiCacheKey;
+  }
+  
+  const activeRoiAreas = renderROIs._cache;
+  
+  // Only draw ROI areas that have at least one enabled class
+  Object.entries(roiMap).forEach(([roiType, roiData]) => {
+    if (!activeRoiAreas.has(roiType)) {
+      return; // Skip this ROI area if no classes are enabled for it
+    }
+    
+    const roi = roiData;
     if (!roi || !roi.points || roi.points.length < 3) return;
 
     ctx.save();
@@ -70,7 +101,7 @@ function renderROIs(canvasRef, roiMap) {
     ctx.setLineDash([]);
     ctx.fillStyle = "blue";
     ctx.font = "16px Arial";
-    ctx.fillText(objectClass, pts[0].x + 5, pts[0].y + 20);
+    ctx.fillText(roiType, pts[0].x + 5, pts[0].y + 20);
     ctx.restore();
   });
 }
@@ -88,6 +119,13 @@ export const detect = async (
   sensitivity = 0.3 // Confidence threshold (0.2 to 0.9)
 ) => {
   if (source.paused || source.onended) {
+    callback();
+    return;
+  }
+
+  // Safety check: ensure model and model.net exist
+  if (!model || !model.net) {
+    console.warn('Model not ready for detection');
     callback();
     return;
   }
@@ -143,7 +181,7 @@ export const detect = async (
     const ctx = canvasRef.getContext("2d");
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
     // 2) overlay ROIs
-    renderROIs(canvasRef, roiMap);
+    renderROIs(canvasRef, roiMap, alertFunctions?.isUserEnabledForRoi, alertFunctions?.roiVisibility);
     
     // Only run alerts if alert functions are provided
     if (alertFunctions) {
@@ -223,7 +261,12 @@ const saveFpsToHistory = (fps, frameRuntime, runtime) => {
       };
     }
     
-    console.log(`📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`);
+    // Only log every 5th update to reduce console overhead
+    if (!saveFpsToHistory._logCount) saveFpsToHistory._logCount = 0;
+    saveFpsToHistory._logCount++;
+    if (saveFpsToHistory._logCount % 5 === 0) {
+      console.log(`📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`);
+    }
   } catch (error) {
     console.error('Error saving FPS history:', error);
   }
@@ -276,6 +319,15 @@ window.debugFpsHistory = () => {
   console.groupEnd();
 };
 
+// Global function to clear ROI rendering cache
+window.clearRoiCache = () => {
+  if (renderROIs._cache) {
+    delete renderROIs._cache;
+    delete renderROIs._lastCacheKey;
+    console.log('🗑️ ROI rendering cache cleared');
+  }
+};
+
 /**
  * Force stop all detection loops - useful when switching runtimes
  */
@@ -322,6 +374,7 @@ export const detectVideo = (
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
   let runtimeSum = 0; // Sum the delta times for the current batch
+  let callbackCount = 0; // Separate counter for reducing callback frequency
 
   // Global accumulators for all processed frames
   let totalFrameCount = 0;
@@ -384,8 +437,10 @@ export const detectVideo = (
         frame_runtime: meanFrameRuntime.toFixed(2),
       };
 
-      // Always update performance data if setPerformanceData is provided
-      if (setPerformanceData) {
+      callbackCount++;
+
+      // Only call FPS callback every 3rd batch (every 15 frames) to reduce overhead
+      if (setPerformanceData && callbackCount % 3 === 0) {
         // Call the FPS callback with the calculated FPS
         if (typeof setPerformanceData === 'function' && !isNaN(meanFPS)) {
           setPerformanceData(meanFPS.toFixed(2));
@@ -398,9 +453,10 @@ export const detectVideo = (
         }
       }
 
-      // Always save to FPS history regardless of setPerformanceData
-      console.log(`🎯 About to save FPS: ${meanFPS.toFixed(2)} for backend: ${currentBackend}`);
-      saveFpsToHistory(meanFPS.toFixed(2), meanFrameRuntime.toFixed(2), currentBackend);
+      // Save to FPS history every 4th batch (every 20 frames) to reduce localStorage overhead
+      if (callbackCount % 4 === 0) {
+        saveFpsToHistory(meanFPS.toFixed(2), meanFrameRuntime.toFixed(2), currentBackend);
+      }
 
       // Reset counters for the next batch of frames
       frameCount = 0;
