@@ -55,7 +55,7 @@ function renderROIs(canvasRef, roiMap, isUserEnabledForRoi = null, roiVisibility
   }
 
   const ctx = canvasRef.getContext("2d");
-  
+
   // Cache the active ROI areas to avoid recalculating every frame
   // Only recalculate if we haven't cached this combination before
   const roiCacheKey = `roi_visibility_${roiVisibility}`;
@@ -493,7 +493,7 @@ export const detectVideo = (
     detect(vidSource, model, canvasRef, () => {
       // Only continue if this is still the active detection loop
       if (currentDetectionId === globalDetectionId) {
-        requestAnimationFrame(detectFrame);
+      requestAnimationFrame(detectFrame);
       } else {
         console.log(`⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`);
       }

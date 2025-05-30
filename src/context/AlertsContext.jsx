@@ -1,5 +1,6 @@
 import React, { createContext, useState, useCallback, useEffect } from "react";
 import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
+import { useLocation } from "@/contexts/LocationContext";
 
 // Detection classes data
 export const detectionClasses = [
@@ -96,6 +97,9 @@ const loadFromStorage = (key, defaultValue) => {
 };
 
 export const AlertsProvider = ({ children }) => {
+  // Get location context for movement tracking
+  const { getUserOnMove: getLocationUserOnMove } = useLocation();
+
   // Initialize with defaults based on the original userState.js behavior
   const getInitialAlerts = () => {
     const initialAlerts = {};
@@ -272,24 +276,22 @@ export const AlertsProvider = ({ children }) => {
 
   const isUserEnabledForFocus = useCallback((cls) => {
     const classId = getClassIdFromName(cls);
-    if (!classId) {
-      return defaultFocusClasses.includes(cls);
-    }
-    // Focus alerts must be explicitly enabled
-    return alerts[`${classId}-focus`] === true;
-  }, [alerts, getClassIdFromName]);
+    const alertEnabled = classId ? alerts[`${classId}-focus`] === true : defaultFocusClasses.includes(cls);
+    
+    // Focus alerts only work when user is moving (from location context)
+    return alertEnabled && getLocationUserOnMove();
+  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
 
   const isUserEnabledForVoice = useCallback((cls) => {
     const classId = getClassIdFromName(cls);
-    if (!classId) {
-      return defaultVoiceClasses.includes(cls);
-    }
-    // Voice alerts must be explicitly enabled
-    return alerts[`${classId}-voice`] === true;
-  }, [alerts, getClassIdFromName]);
+    const alertEnabled = classId ? alerts[`${classId}-voice`] === true : defaultVoiceClasses.includes(cls);
+    
+    // Voice alerts only work when user is moving (from location context)
+    return alertEnabled && getLocationUserOnMove();
+  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
 
-  // User movement checker
-  const getUserOnMove = useCallback(() => isUserOnMove, [isUserOnMove]);
+  // User movement checker - now uses location context
+  const getUserOnMove = useCallback(() => getLocationUserOnMove(), [getLocationUserOnMove]);
 
   // ROI management
   const handleRegionToggle = useCallback((classId) => {
@@ -322,35 +324,61 @@ export const AlertsProvider = ({ children }) => {
 
   // Alert management
   const handleAlertToggle = useCallback((classId, alertType) => {
-    setAlerts((prev) => {
-      const newAlerts = {
-        ...prev,
-        [`${classId}-${alertType}`]: !prev[`${classId}-${alertType}`],
-      };
+    const alertKey = `${classId}-${alertType}`;
+    console.log(`🔔 Toggling alert: ${alertKey}`);
+    
+    setAlerts(prev => {
+      const newAlerts = { ...prev };
+      newAlerts[alertKey] = !prev[alertKey];
+      
+      // Log the change for debugging
+      console.log(`Alert ${alertKey} changed to: ${newAlerts[alertKey]}`);
+      
+      // Save to localStorage
+      saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+      
       return newAlerts;
     });
-  }, [alerts]);
+  }, []);
 
   const setBoxEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "box");
+      const alertKey = `${classId}-box`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setFocusEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "focus");
+      const alertKey = `${classId}-focus`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setVoiceEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "voice");
+      const alertKey = `${classId}-voice`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setRoiEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);

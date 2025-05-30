@@ -38,7 +38,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       // Performance levels mapping (matching AlertManagement.jsx)
       const performanceLevels = {
         unlimited: { runtime: 'webgl', maxFps: null },
-        amazing: { runtime: 'webgl', maxFps: isTouchDevice() ? 15 : null },
+        amazing: { runtime: 'webgl', maxFps: 15 }, // Always 15 FPS for Amazing mode
         normal: { runtime: 'wasm', maxFps: 10 }
       };
       
@@ -155,6 +155,51 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     `;
     
     document.body.appendChild(fpsChip);
+
+    // Create Speed chip element directly in DOM
+    const speedChip = document.createElement('div');
+    speedChip.id = 'speed-chip';
+    speedChip.style.cssText = `
+      position: fixed;
+      bottom: 60px;
+      left: 16px;
+      z-index: 10000;
+      pointer-events: none;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 9999px;
+      padding: 4px 12px;
+      color: white;
+      font-size: 12px;
+      font-family: monospace;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    `;
+    
+    speedChip.innerHTML = `
+      <div id="speed-indicator" style="
+        width: 6px;
+        height: 6px;
+        background-color: #facc15;
+        border-radius: 50%;
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      "></div>
+      <span id="speed-value" style="font-weight: bold; color: #facc15;">Loading...</span>
+    `;
+    
+    document.body.appendChild(speedChip);
+    
+    // Show speed chip immediately with loading state
+    speedChip.style.display = 'flex';
+    
+    // Trigger speed chip update with latest GPS data (if available)
+    setTimeout(() => {
+      if (window.triggerSpeedChipUpdate && typeof window.triggerSpeedChipUpdate === 'function') {
+        window.triggerSpeedChipUpdate();
+      }
+    }, 100); // Small delay to ensure DOM elements are ready
     
     // FPS tracking variables
     let fpsTracker = { count: 0, sum: 0, lastUpdate: Date.now() };
@@ -190,9 +235,36 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         fpsTracker = { count: 0, sum: 0, lastUpdate: now };
       }
     };
+
+    // Global function to update Speed without React re-renders
+    window.updateLocationSpeed = (speed, isMoving) => {
+      const speedValueElement = document.getElementById('speed-value');
+      const speedIndicatorElement = document.getElementById('speed-indicator');
+      
+      if (speedValueElement && speedIndicatorElement) {
+        speedValueElement.textContent = `${speed.toFixed(1)} km/h`;
+        
+        // Update color and animation based on movement
+        const color = isMoving ? '#4ade80' : '#ef4444';
+        const pulseAnimation = isMoving ? 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' : 'none';
+        
+        speedValueElement.style.color = color;
+        speedIndicatorElement.style.backgroundColor = color;
+        speedIndicatorElement.style.animation = pulseAnimation;
+      }
+      
+      speedChip.style.display = 'flex';
+    };
     
     window.hideVideoFps = () => {
       fpsChip.style.display = 'none';
+    };
+
+    window.hideLocationSpeed = () => {
+      const speedChip = document.getElementById('speed-chip');
+      if (speedChip) {
+        speedChip.style.display = 'none';
+      }
     };
     
     // Cleanup function
@@ -200,8 +272,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       if (document.getElementById('fps-chip')) {
         document.body.removeChild(fpsChip);
       }
+      if (document.getElementById('speed-chip')) {
+        document.body.removeChild(speedChip);
+      }
       delete window.updateVideoFps;
       delete window.hideVideoFps;
+      delete window.updateLocationSpeed;
+      delete window.hideLocationSpeed;
     };
   }, []);
 

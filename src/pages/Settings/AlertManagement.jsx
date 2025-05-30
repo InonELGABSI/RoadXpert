@@ -16,9 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity } from "lucide-react";
+import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity, Car } from "lucide-react";
 import * as tf from '@tensorflow/tfjs';
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation } from "@/contexts/LocationContext";
 import {
   Tooltip,
   TooltipContent,
@@ -63,6 +64,18 @@ export default function AlertManagement() {
 
   const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
 
+  // Location context for GPS tracking and movement detection
+  const {
+    isMovementTrackingEnabled,
+    currentSpeed,
+    isUserOnMove,
+    locationError,
+    gpsAccuracy,
+    isIncognitoMode,
+    toggleMovementTracking,
+    speedThreshold
+  } = useLocation();
+
   // Model Performance state - maps performance levels to runtime backends
   const [modelPerformance, setModelPerformance] = useState('normal'); // Default to normal (WebAssembly)
   const [memoryInfo, setMemoryInfo] = useState(null);
@@ -97,22 +110,14 @@ export default function AlertManagement() {
     amazing: {
       runtime: 'webgl',
       label: 'Amazing',
-      description: isTouchDevice() 
-        ? <>
-            High-speed GPU processing<br/>
-            <span className="text-xs font-bold text-muted-foreground">
-              on Mobile:<br/>
-              Limited to 15 FPS for battery efficiency
-            </span>
-          </>
-        : 'High-speed GPU processing for real-time detection',
-      details: 'WebGL backend with GPU acceleration - fastest inference speed',
+      description: 'High-speed GPU processing with 15 FPS limit for battery efficiency',
+      details: 'WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit',
       icon: Zap,
       color: 'text-green-600',
       bgColor: 'bg-green-50',
       borderColor: 'border-green-200',
       disabled: false,
-      maxFps: isTouchDevice() ? 15 : null // 15 FPS limit on mobile, unlimited on desktop
+      maxFps: 15 // Always 15 FPS limit for Amazing mode
     },
     normal: {
       runtime: 'wasm',
@@ -318,16 +323,13 @@ export default function AlertManagement() {
 
   // Helper function to check if an alert type is enabled for a class
   const isAlertEnabled = (detectionClass, alertType) => {
-    switch (alertType.id) {
-      case 'box':
-        return isUserEnabledForBox(detectionClass.hebrewName);
-      case 'voice':
-        return isUserEnabledForVoice(detectionClass.hebrewName);
-      case 'focus':
-        return isUserEnabledForFocus(detectionClass.hebrewName);
-      default:
-        return false;
-    }
+    const alertKey = `${detectionClass.id}-${alertType.id}`;
+    const isEnabled = alerts[alertKey] === true;
+    
+    // Log the current state for debugging
+    console.log(`🔍 Checking alert state: ${alertKey} = ${isEnabled}`);
+    
+    return isEnabled;
   };
 
   // Helper function to get ROI area label for a detection class
@@ -584,14 +586,14 @@ export default function AlertManagement() {
             <div className="px-3">
               <TooltipProvider>
                 <div className="relative">
-                  <Slider
-                    value={[sensitivity]}
-                    onValueChange={(value) => setSensitivity(value[0])}
-                    max={0.9}
-                    min={0.2}
-                    step={0.05}
-                    className="w-full"
-                  />
+              <Slider
+                value={[sensitivity]}
+                onValueChange={(value) => setSensitivity(value[0])}
+                max={0.9}
+                min={0.2}
+                step={0.05}
+                className="w-full"
+              />
                   {/* Recommended threshold indicator */}
                   <button 
                     className="absolute top-1/2 -translate-y-1/2 w-6 h-6 bg-yellow-400 border-2 border-yellow-600 rounded-full shadow-lg cursor-pointer hover:bg-yellow-500 transition-colors z-10 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-yellow-500 touch-manipulation"
@@ -661,6 +663,115 @@ export default function AlertManagement() {
 
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Movement Tracking */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Car className="w-5 h-5" />
+            Movement Tracking
+          </CardTitle>
+          <CardDescription>
+            GPS-based movement detection for voice and focus alerts while driving
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Single Movement-Based Alerts Toggle */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-sm font-medium">Movement-Based Alerts</Label>
+              <p className="text-sm text-muted-foreground">
+                Enable GPS tracking and voice/focus alerts that activate only when moving faster than {speedThreshold} km/h
+              </p>
+            </div>
+            <Switch
+              checked={isMovementTrackingEnabled}
+              onCheckedChange={toggleMovementTracking}
+            />
+          </div>
+
+          {/* Incognito Mode Warning */}
+          {isIncognitoMode && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <div className="text-red-600 mt-0.5">🔒</div>
+                <div className="text-sm">
+                  <p className="font-medium text-red-800 mb-1">Incognito Mode Detected</p>
+                  <p className="text-red-700">
+                    Location access is <strong>blocked in incognito/private browsing mode</strong>. 
+                    To use GPS features, please switch to regular browsing mode and reload the page.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {!isIncognitoMode && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <div className="text-amber-600 mt-0.5">ℹ️</div>
+                <div className="text-sm">
+                  <p className="font-medium text-amber-800 mb-1">Location Access Note</p>
+                  <p className="text-amber-700">
+                    Location features may not work in <strong>incognito/private browsing mode</strong> due to browser security policies. 
+                    For full GPS functionality, please use regular browsing mode.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isMovementTrackingEnabled && (
+            <>
+              <Separator />
+              
+              {/* Current Status */}
+              <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-medium text-sm text-blue-900">
+                    Current Status
+                  </h4>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${isUserOnMove ? 'bg-green-500' : 'bg-red-500'}`} />
+                    <span className="text-xs text-blue-700">
+                      {isUserOnMove ? 'Moving' : 'Stationary'}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Speed:</span>
+                    <span className="font-medium text-green-700">{currentSpeed.toFixed(1)} km/h</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Threshold:</span>
+                    <span className="font-medium text-blue-600">{speedThreshold} km/h</span>
+                  </div>
+                  {gpsAccuracy && (
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">GPS Accuracy:</span>
+                      <span className="font-medium text-blue-600">{gpsAccuracy.toFixed(0)}m</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-blue-700">Alerts Active:</span>
+                    <span className={`font-medium ${isUserOnMove ? 'text-green-700' : 'text-red-700'}`}>
+                      {isUserOnMove ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                </div>
+                
+                {locationError && (
+                  <div className="mt-2 p-2 bg-red-100 text-red-700 text-xs rounded">
+                    Error: {locationError}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -760,6 +871,8 @@ export default function AlertManagement() {
           </div>
         </CardContent>
       </Card>
+
+
 
       {/* Global Region of Interest Control */}
       <Card>
