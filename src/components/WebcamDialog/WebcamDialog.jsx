@@ -2,14 +2,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
+import { useRuntime } from "@/contexts/RuntimeContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
+import * as tf from "@tensorflow/tfjs";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(true);
   const webcam = new Webcam();
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
+  const { runtime } = useRuntime(); // Get runtime context
 
   // Get alert functions from context
   const {
@@ -30,6 +33,27 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     getUserOnMove
   };
 
+  // Function to restart detection
+  const restartDetection = () => {
+    if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
+      console.log('📷 Restarting webcam detection');
+      detectVideo(
+        cameraRef.current,
+        model,
+        WebcamRef.current,
+        detectionActiveRef,
+        (fps) => {
+          // Safe FPS callback that checks if the global function exists
+          if (window.updateVideoFps && typeof window.updateVideoFps === 'function') {
+            window.updateVideoFps(fps);
+          }
+        },
+        alertFunctions,
+        sensitivity
+      );
+    }
+  };
+
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => {
@@ -44,6 +68,107 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }
     }
   }, [open, cameraRef, webcam]);
+
+  // Restart detection when model/runtime changes
+  useEffect(() => {
+    if (model.net && open) {
+      console.log(`🎯 Webcam model ready with runtime: ${runtime}`);
+      console.log(`🧠 Model name: ${model.name}`);
+      console.log(`📐 Model input shape: [${model.inputShape.join(', ')}]`);
+      
+      // Longer delay to ensure backend switch is fully complete
+      setTimeout(() => {
+        console.log(`🔄 Starting webcam detection restart with ${tf.getBackend()} backend`);
+        restartDetection();
+      }, 200);
+    }
+  }, [model.net, runtime, open]);
+
+  // Create FPS chip that doesn't cause re-renders
+  useEffect(() => {
+    // Create FPS chip element directly in DOM
+    const fpsChip = document.createElement('div');
+    fpsChip.id = 'fps-chip';
+    fpsChip.style.cssText = `
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 10000;
+      pointer-events: none;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 9999px;
+      padding: 4px 12px;
+      color: white;
+      font-size: 12px;
+      font-family: monospace;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    `;
+    
+    fpsChip.innerHTML = `
+      <div style="
+        width: 6px;
+        height: 6px;
+        background-color: #4ade80;
+        border-radius: 50%;
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      "></div>
+      <span id="fps-value" style="font-weight: bold; color: #4ade80;">0 FPS</span>
+    `;
+    
+    document.body.appendChild(fpsChip);
+    
+    // FPS tracking variables
+    let fpsTracker = { count: 0, sum: 0, lastUpdate: Date.now() };
+    
+    // Global function to update FPS without React re-renders
+    window.updateVideoFps = (newFps) => {
+      // Validate the FPS value
+      const fpsValue = parseFloat(newFps);
+      if (isNaN(fpsValue) || fpsValue <= 0) {
+        console.warn('Invalid FPS value received:', newFps);
+        return;
+      }
+      
+      fpsTracker.count++;
+      fpsTracker.sum += fpsValue;
+      
+      const now = Date.now();
+      if (fpsTracker.count >= 15 || (now - fpsTracker.lastUpdate) > 2000) {
+        const avgFps = (fpsTracker.sum / fpsTracker.count).toFixed(1);
+        const fpsValueElement = document.getElementById('fps-value');
+        
+        if (fpsValueElement) {
+          fpsValueElement.textContent = `${avgFps} FPS`;
+          // Update color based on FPS
+          const color = parseFloat(avgFps) >= 20 ? '#4ade80' :
+                       parseFloat(avgFps) >= 10 ? '#facc15' : '#ef4444';
+          fpsValueElement.style.color = color;
+        }
+        
+        fpsChip.style.display = 'flex';
+        
+        // Reset tracker
+        fpsTracker = { count: 0, sum: 0, lastUpdate: now };
+      }
+    };
+    
+    window.hideVideoFps = () => {
+      fpsChip.style.display = 'none';
+    };
+    
+    // Cleanup function
+    return () => {
+      if (document.getElementById('fps-chip')) {
+        document.body.removeChild(fpsChip);
+      }
+      delete window.updateVideoFps;
+      delete window.hideVideoFps;
+    };
+  }, []);
 
   return (
     <div className="flex flex-col w-screen h-[100dvh]">
@@ -69,7 +194,12 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
                   model,
                   WebcamRef.current,
                   detectionActiveRef,
-                  null,
+                  (fps) => {
+                    // Safe FPS callback that checks if the global function exists
+                    if (window.updateVideoFps && typeof window.updateVideoFps === 'function') {
+                      window.updateVideoFps(fps);
+                    }
+                  },
                   alertFunctions,
                   sensitivity
                 )

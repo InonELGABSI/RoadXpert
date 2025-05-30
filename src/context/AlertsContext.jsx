@@ -66,6 +66,33 @@ const AlertsContext = createContext();
 
 export { AlertsContext }; // Export the context itself
 
+// LocalStorage utility functions
+const STORAGE_KEYS = {
+  ALERTS: 'alertsConfig',
+  ROI: 'regionOfInterest', 
+  SENSITIVITY: 'alertsSensitivity',
+  FOCUS_DURATION: 'alertsFocusDuration',
+  USER_ON_MOVE: 'alertsUserOnMove'
+};
+
+const saveToStorage = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`Error saving ${key} to localStorage:`, error);
+  }
+};
+
+const loadFromStorage = (key, defaultValue) => {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : defaultValue;
+  } catch (error) {
+    console.error(`Error loading ${key} from localStorage:`, error);
+    return defaultValue;
+  }
+};
+
 export const AlertsProvider = ({ children }) => {
   // Initialize with defaults based on the original userState.js behavior
   const getInitialAlerts = () => {
@@ -93,20 +120,56 @@ export const AlertsProvider = ({ children }) => {
   };
 
   // Region of Interest state - default all to enabled
-  const [regionOfInterest, setRegionOfInterest] = useState(getInitialRoi);
+  const [regionOfInterest, setRegionOfInterest] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ROI, getInitialRoi())
+  );
 
   // Alert configuration state - format: { "classId-alertType": boolean }
-  const [alerts, setAlerts] = useState(getInitialAlerts);
+  const [alerts, setAlerts] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ALERTS, getInitialAlerts())
+  );
 
   // User movement state
-  const [isUserOnMove, setIsUserOnMove] = useState(true);
+  const [isUserOnMove, setIsUserOnMove] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.USER_ON_MOVE, true)
+  );
 
   // Sensitivity state - controls model confidence threshold (0.2 to 0.9)
-  const [sensitivity, setSensitivity] = useState(0.3); // Default to 30% confidence
+  const [sensitivity, setSensitivity] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.SENSITIVITY, 0.3)
+  );
 
   // Focus duration state - controls how long focus highlight stays active
   // Values: 1 = 1 second, 2 = 2 seconds, 3 = 3 seconds, 4 = always on (full time)
-  const [focusDuration, setFocusDuration] = useState(1); // Default to 1 second
+  const [focusDuration, setFocusDuration] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.FOCUS_DURATION, 1)
+  );
+
+  // Auto-save to localStorage when state changes
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
+    console.log('💾 ROI settings saved to localStorage');
+  }, [regionOfInterest]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ALERTS, alerts);
+    console.log('💾 Alert settings saved to localStorage');
+  }, [alerts]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.USER_ON_MOVE, isUserOnMove);
+    console.log('💾 User movement setting saved to localStorage');
+  }, [isUserOnMove]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.SENSITIVITY, sensitivity);
+    console.log('💾 Sensitivity setting saved to localStorage');
+  }, [sensitivity]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.FOCUS_DURATION, focusDuration);
+    console.log('💾 Focus duration setting saved to localStorage');
+  }, [focusDuration]);
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {

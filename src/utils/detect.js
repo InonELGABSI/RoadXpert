@@ -100,12 +100,14 @@ export const detect = async (
     const [modelWidth, modelHeight] = model.inputShape.slice(1, 3);
     const [input, xRatio, yRatio] = preprocess(source, modelWidth, modelHeight);
 
-    // const inferenceStartTime = performance.now();
+    const inferenceStartTime = performance.now();
     const res = model.net.execute(input);
     await res.data();
-    // const inferenceEndTime = performance.now();
-    // console.log(`Inference runtime: ${(inferenceEndTime - inferenceStartTime).toFixed(2)} ms`);
-    // console.log(`TensorFlow.js backend (processor): ${tf.getBackend()}`);
+    const inferenceEndTime = performance.now();
+    
+    const inferenceTime = (inferenceEndTime - inferenceStartTime).toFixed(2);
+    
+    // Detection logging removed for cleaner console output
 
     const transRes = res.transpose([0, 2, 1]);
     const boxes = tf.tidy(() => {
@@ -178,6 +180,119 @@ export const detect = async (
   }
 };
 
+// Global detection ID counter to manage detection loops
+let globalDetectionId = 0;
+
+// FPS History Management
+const FPS_HISTORY_KEY = 'fpsHistory';
+const MAX_FPS_HISTORY = 10; // Keep last 10 measurements
+
+const saveFpsToHistory = (fps, frameRuntime, runtime) => {
+  try {
+    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || '[]');
+    
+    // Add new measurement
+    const newEntry = {
+      fps: parseFloat(fps),
+      frameRuntime: parseFloat(frameRuntime),
+      runtime: runtime,
+      timestamp: Date.now()
+    };
+    
+    history.push(newEntry);
+    
+    // Keep only last MAX_FPS_HISTORY entries
+    if (history.length > MAX_FPS_HISTORY) {
+      history.splice(0, history.length - MAX_FPS_HISTORY);
+    }
+    
+    localStorage.setItem(FPS_HISTORY_KEY, JSON.stringify(history));
+    
+    // Update global performance data with running averages
+    const currentRuntimeEntries = history.filter(entry => entry.runtime === runtime);
+    if (currentRuntimeEntries.length > 0) {
+      const avgFps = currentRuntimeEntries.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeEntries.length;
+      const avgFrameTime = currentRuntimeEntries.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeEntries.length;
+      
+      window.globalPerformanceData = {
+        fps: avgFps.toFixed(2),
+        frame_runtime: avgFrameTime.toFixed(2),
+        sampleCount: currentRuntimeEntries.length,
+        runtime: runtime,
+        lastUpdated: Date.now()
+      };
+    }
+    
+    console.log(`📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`);
+  } catch (error) {
+    console.error('Error saving FPS history:', error);
+  }
+};
+
+const getFpsHistory = (runtime = null) => {
+  try {
+    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || '[]');
+    return runtime ? history.filter(entry => entry.runtime === runtime) : history;
+  } catch (error) {
+    console.error('Error loading FPS history:', error);
+    return [];
+  }
+};
+
+// Global debug function to check FPS history
+window.debugFpsHistory = () => {
+  console.group('🔍 FPS History Debug');
+  const allHistory = getFpsHistory();
+  console.log('📊 All FPS History:', allHistory);
+  
+  // Show the runtime values in the data
+  console.log('🔍 Runtime values in saved data:');
+  allHistory.forEach((entry, index) => {
+    console.log(`  ${index}: runtime="${entry.runtime}", fps=${entry.fps}, timestamp=${new Date(entry.timestamp).toLocaleTimeString()}`);
+  });
+  
+  const webglHistory = getFpsHistory('webgl');
+  const wasmHistory = getFpsHistory('wasm');
+  
+  console.log('🟢 WebGL History:', webglHistory);
+  console.log('🔵 WASM History:', wasmHistory);
+  
+  // Get current backend info
+  const currentBackend = tf.getBackend();
+  const currentRuntime = window.runtime; // From RuntimeContext
+  console.log(`⚙️ Current TF Backend: ${currentBackend}`);
+  console.log(`🎯 Current Runtime Context: ${currentRuntime}`);
+  
+  if (webglHistory.length > 0) {
+    const avgWebglFps = webglHistory.reduce((sum, entry) => sum + entry.fps, 0) / webglHistory.length;
+    console.log(`📈 WebGL Average FPS: ${avgWebglFps.toFixed(2)}`);
+  }
+  
+  if (wasmHistory.length > 0) {
+    const avgWasmFps = wasmHistory.reduce((sum, entry) => sum + entry.fps, 0) / wasmHistory.length;
+    console.log(`📉 WASM Average FPS: ${avgWasmFps.toFixed(2)}`);
+  }
+  
+  console.groupEnd();
+};
+
+/**
+ * Force stop all detection loops - useful when switching runtimes
+ */
+export const stopAllDetection = () => {
+  const previousId = globalDetectionId;
+  globalDetectionId = 999999; // Set to a high number to stop all current loops
+  console.log(`🛑 Force stopping all detection loops (previous max ID: ${previousId})`);
+  return previousId;
+};
+
+/**
+ * Reset detection ID counter
+ */
+export const resetDetectionId = () => {
+  globalDetectionId = 0;
+  console.log('🔄 Reset detection ID counter');
+};
 
 /**
  * Function to detect video from every source.
@@ -194,6 +309,16 @@ export const detectVideo = (
   alertFunctions = null,
   sensitivity = 0.5 // Confidence threshold (0.2 to 0.9)
 ) => {
+  // Create a unique ID for this detection loop
+  const currentDetectionId = ++globalDetectionId;
+  const sourceInfo = vidSource.src ? `Video(${vidSource.src.split('/').pop()})` : 'Camera';
+  const currentBackend = tf.getBackend();
+  
+  console.log(`🎬 Starting detection loop ID: ${currentDetectionId} on ${currentBackend} backend`);
+  console.log(`📹 Source: ${sourceInfo}`);
+  console.log(`🧠 Model: ${model.name}`);
+  console.log(`📐 Model Input Shape: [${model.inputShape.join(', ')}]`);
+  
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
   let runtimeSum = 0; // Sum the delta times for the current batch
@@ -203,6 +328,14 @@ export const detectVideo = (
   let totalRuntimeSum = 0;
 
   const detectFrame = async () => {
+    // Check if this detection loop should stop (newer one started)
+    if (currentDetectionId !== globalDetectionId) {
+      console.log(`⏹️ Stopping detection loop ID: ${currentDetectionId} (newer loop ${globalDetectionId} active)`);
+      const ctx = canvasRef.getContext("2d");
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      return;
+    }
+
     // If detection is inactive, update the global_frame_runtime once and stop.
     if (!activeRef.current) {
       if (setPerformanceData && totalFrameCount > 0) {
@@ -212,8 +345,15 @@ export const detectVideo = (
           global_frame_runtime: globalMeanFrameRuntime.toFixed(2),
         }));
       }
+      
+      // Clear global performance data when detection stops
+      if (window.updateGlobalPerformance) {
+        delete window.globalPerformanceData;
+      }
+      
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      console.log(`🛑 Detection loop ID: ${currentDetectionId} stopped (activeRef = false)`);
       return;
     }
 
@@ -235,15 +375,32 @@ export const detectVideo = (
     totalRuntimeSum += delta;
 
     // Update performance data every 5 frames (batch average)
-    if (frameCount === 5 && setPerformanceData) {
+    if (frameCount === 5) {
       const meanFrameRuntime = runtimeSum / frameCount;
       const meanFPS = 1000 / meanFrameRuntime;
 
-      setPerformanceData((prev) => ({
-        ...prev,
+      const perfData = {
         fps: meanFPS.toFixed(2),
         frame_runtime: meanFrameRuntime.toFixed(2),
-      }));
+      };
+
+      // Always update performance data if setPerformanceData is provided
+      if (setPerformanceData) {
+        // Call the FPS callback with the calculated FPS
+        if (typeof setPerformanceData === 'function' && !isNaN(meanFPS)) {
+          setPerformanceData(meanFPS.toFixed(2));
+        } else {
+          // If it's a state setter function, use the old way
+          setPerformanceData((prev) => ({
+            ...prev,
+            ...perfData
+          }));
+        }
+      }
+
+      // Always save to FPS history regardless of setPerformanceData
+      console.log(`🎯 About to save FPS: ${meanFPS.toFixed(2)} for backend: ${currentBackend}`);
+      saveFpsToHistory(meanFPS.toFixed(2), meanFrameRuntime.toFixed(2), currentBackend);
 
       // Reset counters for the next batch of frames
       frameCount = 0;
@@ -252,7 +409,12 @@ export const detectVideo = (
 
     // Process detection on the current frame and continue the loop
     detect(vidSource, model, canvasRef, () => {
-      requestAnimationFrame(detectFrame);
+      // Only continue if this is still the active detection loop
+      if (currentDetectionId === globalDetectionId) {
+        requestAnimationFrame(detectFrame);
+      } else {
+        console.log(`⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`);
+      }
     }, alertFunctions, sensitivity);
   };
 

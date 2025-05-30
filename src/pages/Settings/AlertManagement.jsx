@@ -1,5 +1,7 @@
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
+import { useRuntime } from "@/contexts/RuntimeContext.jsx";
+import { stopAllDetection } from "@/utils/detect";
 import {
   Card,
   CardContent,
@@ -12,7 +14,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import { Bell, Volume2, Square, Target, Globe, Settings } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity } from "lucide-react";
+import * as tf from '@tensorflow/tfjs';
+import { useState, useEffect } from 'react';
 
 export default function AlertManagement() {
   const {
@@ -35,6 +40,213 @@ export default function AlertManagement() {
     setFocusDuration
   } = useAlerts();
 
+  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
+
+  // Model Performance state - maps performance levels to runtime backends
+  const [modelPerformance, setModelPerformance] = useState('normal'); // Default to normal (WebAssembly)
+  const [memoryInfo, setMemoryInfo] = useState(null);
+  const [backendInfo, setBackendInfo] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
+  const [performanceData, setPerformanceData] = useState({
+    fps: 0,
+    frame_runtime: 0,
+    inferenceTime: 0,
+    isActive: false
+  });
+
+  // Performance level mapping
+  const performanceLevels = {
+    unlimited: {
+      runtime: 'webgl', // Enhanced mode for future
+      label: 'Ultimate',
+      description: 'Future enhanced GPU processing (currently same as Amazing)',
+      details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
+      icon: Monitor,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50',
+      borderColor: 'border-purple-200',
+      disabled: false
+    },
+    amazing: {
+      runtime: 'webgl',
+      label: 'Amazing',
+      description: 'High-speed GPU processing for real-time detection',
+      details: 'WebGL backend with GPU acceleration - fastest inference speed',
+      icon: Zap,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50',
+      borderColor: 'border-green-200',
+      disabled: false
+    },
+    normal: {
+      runtime: 'wasm',
+      label: 'Normal',
+      description: 'Reliable CPU processing with WebAssembly optimization',
+      details: 'WebAssembly backend with CPU processing - balanced performance',
+      icon: Cpu,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50',
+      borderColor: 'border-blue-200',
+      disabled: false
+    }
+  };
+
+  // Update memory info periodically
+  useEffect(() => {
+    const updateInfo = () => {
+      try {
+        setMemoryInfo(tf.memory());
+        setBackendInfo({
+          current: tf.getBackend(),
+          available: ['wasm', 'webgl']
+        });
+        
+        // Load historical FPS data for current runtime
+        const loadHistoricalFps = () => {
+          try {
+            const history = JSON.parse(localStorage.getItem('fpsHistory') || '[]');
+            console.log('🔍 Loading FPS history from localStorage:', history);
+            
+            // Debug: Show what we're comparing
+            console.log(`🔍 Comparing runtime values:`);
+            console.log(`  - RuntimeContext.runtime: "${runtime}"`);
+            console.log(`  - tf.getBackend(): "${tf.getBackend()}"`);
+            if (history.length > 0) {
+              console.log(`  - Sample entry.runtime: "${history[0].runtime}"`);
+            }
+            
+            // Use tf.getBackend() for filtering since that's what was used when saving
+            const currentBackend = tf.getBackend();
+            const currentRuntimeHistory = history.filter(entry => entry.runtime === currentBackend);
+            console.log(`🎯 Filtered history for backend ${currentBackend}:`, currentRuntimeHistory);
+            
+            if (currentRuntimeHistory.length > 0) {
+              const avgFps = currentRuntimeHistory.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeHistory.length;
+              const avgFrameTime = currentRuntimeHistory.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeHistory.length;
+              
+              console.log(`📊 Calculated averages - FPS: ${avgFps.toFixed(2)}, Frame Time: ${avgFrameTime.toFixed(2)}`);
+              
+              setPerformanceData({
+                fps: avgFps.toFixed(2),
+                frame_runtime: avgFrameTime.toFixed(2),
+                sampleCount: currentRuntimeHistory.length,
+                runtime: runtime,
+                isActive: true,
+                isHistorical: true
+              });
+            } else {
+              console.log(`⚠️ No FPS history found for backend: ${currentBackend}`);
+              setPerformanceData(prev => ({
+                ...prev,
+                isActive: false,
+                isHistorical: false
+              }));
+            }
+          } catch (error) {
+            console.error('Error loading FPS history:', error);
+          }
+        };
+
+        loadHistoricalFps();
+        
+        // Also check for live data if available
+        if (window.globalPerformanceData && window.globalPerformanceData.runtime === runtime) {
+          const age = Date.now() - window.globalPerformanceData.lastUpdated;
+          if (age < 10000) { // If data is less than 10 seconds old
+            setPerformanceData(prev => ({
+              ...prev,
+              ...window.globalPerformanceData,
+              isActive: true,
+              isHistorical: false
+            }));
+          }
+        }
+        
+      } catch (error) {
+        console.error('Error getting TensorFlow info:', error);
+      }
+    };
+
+    updateInfo();
+    const interval = setInterval(updateInfo, 2000);
+    return () => clearInterval(interval);
+  }, [runtime]);
+
+  // Initialize model performance based on current runtime (only on mount)
+  useEffect(() => {
+    if (!isInitialized && runtime) {
+      // First, try to get the saved performance level from localStorage
+      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
+      
+      if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
+        // Always prioritize the saved performance level if it exists and is valid
+        console.log(`🔄 Restoring saved performance level: ${savedPerformanceLevel}`);
+        setModelPerformance(savedPerformanceLevel);
+        
+        // Check if we need to update the runtime to match the saved performance
+        const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+        if (savedLevelRuntime !== runtime) {
+          console.log(`🔄 Updating runtime to match saved performance: ${runtime} → ${savedLevelRuntime}`);
+          switchRuntime(savedLevelRuntime);
+        }
+      } else {
+        // No saved level, find a matching one for current runtime
+        const matchingLevel = Object.keys(performanceLevels).find(
+          level => performanceLevels[level].runtime === runtime && !performanceLevels[level].disabled
+        );
+        
+        if (matchingLevel && matchingLevel !== modelPerformance) {
+          console.log(`🔄 Initializing performance level to match runtime: ${runtime} → ${matchingLevel}`);
+          setModelPerformance(matchingLevel);
+          localStorage.setItem('modelPerformanceLevel', matchingLevel);
+        }
+      }
+      setIsInitialized(true);
+    }
+  }, [runtime, isInitialized, modelPerformance, performanceLevels, switchRuntime]);
+
+  // Handle performance level change
+  const handlePerformanceChange = async (newPerformance) => {
+    if (newPerformance === 'unlimited') {
+      console.log('🚀 Ultimate performance mode selected! Currently uses same GPU processing as Amazing. Enhanced features coming soon!');
+      // Allow it to continue and use webgl like Amazing
+    }
+
+    const targetRuntime = performanceLevels[newPerformance].runtime;
+    const currentLevel = performanceLevels[modelPerformance]?.label;
+    const newLevel = performanceLevels[newPerformance]?.label;
+    
+    console.log(`🎯 Performance Level Change: ${currentLevel} → ${newLevel}`);
+    console.log(`⚙️ Runtime Backend: ${runtime} → ${targetRuntime}`);
+    
+    setModelPerformance(newPerformance);
+    
+    // Save the performance level selection to localStorage
+    localStorage.setItem('modelPerformanceLevel', newPerformance);
+    console.log(`💾 Saved performance level to localStorage: ${newPerformance}`);
+    
+    if (targetRuntime !== runtime) {
+      console.log(`🔄 Switching backend from ${runtime} to ${targetRuntime}...`);
+      await switchRuntime(targetRuntime);
+    } else {
+      console.log(`✅ Performance level updated (backend unchanged: ${runtime})`);
+    }
+  };
+
+  // Helper function to get readable runtime label
+  const getBackendLabel = (runtime) => {
+    switch (runtime) {
+      case 'webgl':
+        return 'WebGL (GPU)';
+      case 'wasm':
+        return 'WebAssembly (CPU)';
+      case 'cpu':
+        return 'CPU (Fallback)';
+      default:
+        return runtime || 'Loading...';
+    }
+  };
+
   // Helper function to check if an alert type is enabled for a class
   const isAlertEnabled = (detectionClass, alertType) => {
     switch (alertType.id) {
@@ -49,14 +261,19 @@ export default function AlertManagement() {
     }
   };
 
+  // Effect to stop all detection when the component mounts
+  useEffect(() => {
+    stopAllDetection();
+  }, []);
+
   return (
     <>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Alert Management</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
           <p className="mt-1 text-gray-600">
-            Configure detection alerts and regions of interest
+            Configure model performance, detection alerts and regions of interest
           </p>
         </div>
         <Badge variant="outline" className="flex items-center gap-2">
@@ -65,31 +282,184 @@ export default function AlertManagement() {
         </Badge>
       </div>
 
-      {/* Global Region of Interest Control */}
+
+      {/* Model Performance Control */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Globe className="w-5 h-5" />
-            Region of Interest
+            <Activity className="w-5 h-5" />
+            Model Performance
           </CardTitle>
           <CardDescription>
-            Enable region-based detection for specific areas in the camera view
+            Choose your processing mode to optimize speed and system resources
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label className="text-sm font-medium">Global ROI Control</Label>
-              <p className="text-sm text-muted-foreground">
-                Toggle region of interest for all detection classes
-              </p>
+          <div className="space-y-6">
+            <RadioGroup 
+              value={modelPerformance} 
+              onValueChange={handlePerformanceChange}
+              className="grid grid-cols-1 gap-3"
+            >
+              {Object.entries(performanceLevels).map(([key, level]) => {
+                const IconComponent = level.icon;
+                const isSelected = modelPerformance === key;
+                const isChanging = isChangingBackend && modelPerformance === key;
+                
+                return (
+                  <div key={key} className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
+                    isSelected 
+                      ? `${level.borderColor} ${level.bgColor}` 
+                      : 'border-gray-200 hover:border-gray-300'
+                  } ${level.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem 
+                        value={key} 
+                        id={key}
+                        disabled={level.disabled || isChangingBackend}
+                        className="mt-1"
+                      />
+                      <Label htmlFor={key} className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${level.bgColor}`}>
+                              {isChanging ? (
+                                <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                              ) : (
+                                <IconComponent className={`w-5 h-5 ${level.color}`} />
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">{level.label}</span>
+                                {key === 'unlimited' && (
+                                  <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
+                                    Enhanced
+                                  </Badge>
+                                )}
+                                {isSelected && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Active
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-muted-foreground">{level.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </div>
+                );
+              })}
+            </RadioGroup>
+
+            {/* System Information */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Current Setup</h4>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Backend:</span>
+                    <span className="font-medium">{getBackendLabel(runtime)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Mode:</span>
+                    <span className="font-medium">{performanceLevels[modelPerformance]?.label}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <Badge variant={isChangingBackend ? "secondary" : "default"} className="text-xs">
+                      {isChangingBackend ? "Switching..." : "Ready"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Memory Usage</h4>
+                <div className="space-y-1 text-sm">
+                  {memoryInfo ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Tensors:</span>
+                        <span className="font-medium">{memoryInfo.numTensors}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Memory:</span>
+                        <span className="font-medium">{Math.round(memoryInfo.numBytes / 1024 / 1024)}MB</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">GPU:</span>
+                        <span className="font-medium">{runtime === 'webgl' ? 'Active' : 'Inactive'}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-muted-foreground">Loading...</div>
+                  )}
+                </div>
+              </div>
             </div>
-            <Switch
-              checked={detectionClasses.every(
-                (cls) => regionOfInterest[cls.id]
-              )}
-              onCheckedChange={toggleAllRegions}
-            />
+
+            {/* Performance Metrics */}
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-medium text-sm text-blue-900">
+                  Historical Performance Data
+                </h4>
+                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+                  Detection Paused
+                </Badge>
+              </div>
+              <p className="text-xs text-blue-600 mb-3">
+                Live detection is paused while in settings. Data shown reflects recent performance.
+              </p>
+              <div className="space-y-1 text-sm">
+                {performanceData.isActive ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg FPS:</span>
+                      <span className="font-medium text-green-700">{performanceData.fps}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg Frame Time:</span>
+                      <span className="font-medium text-green-700">{performanceData.frame_runtime}ms</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Quality:</span>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${
+                          parseFloat(performanceData.fps) >= 20 ? 'bg-green-100 text-green-700' :
+                          parseFloat(performanceData.fps) >= 10 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {parseFloat(performanceData.fps) >= 20 ? 'Excellent' :
+                         parseFloat(performanceData.fps) >= 10 ? 'Good' : 'Poor'}
+                      </Badge>
+                    </div>
+                    {performanceData.sampleCount && (
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Samples:</span>
+                        <span className="font-medium text-blue-600">
+                          {performanceData.sampleCount}/10
+                          {performanceData.isHistorical && (
+                            <span className="text-xs text-blue-500 ml-1">(saved)</span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-blue-600 text-center py-2">
+                    <span className="text-sm">No performance data for {getBackendLabel(runtime)}</span>
+                    <br />
+                    <span className="text-xs text-blue-500">Start detection to collect FPS data</span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -184,6 +554,35 @@ export default function AlertManagement() {
                 <span>Always</span>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Global Region of Interest Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="w-5 h-5" />
+            Region of Interest
+          </CardTitle>
+          <CardDescription>
+            Enable region-based detection for specific areas in the camera view
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-sm font-medium">Global ROI Control</Label>
+              <p className="text-sm text-muted-foreground">
+                Toggle region of interest for all detection classes
+              </p>
+            </div>
+            <Switch
+              checked={detectionClasses.every(
+                (cls) => regionOfInterest[cls.id]
+              )}
+              onCheckedChange={toggleAllRegions}
+            />
           </div>
         </CardContent>
       </Card>
