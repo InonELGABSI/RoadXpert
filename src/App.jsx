@@ -8,7 +8,7 @@ function App() {
     <>
       <Router />
       <PWABadge />
-      <WelcomePopup />
+      {/* <WelcomePopup /> */}
     </>
   );
 }
