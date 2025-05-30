@@ -217,128 +217,6 @@ export default function AlertManagement() {
         </Badge>
       </div>
 
-      {/* Global Region of Interest Control */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="w-5 h-5" />
-            Region of Interest
-          </CardTitle>
-          <CardDescription>
-            Enable region-based detection for specific areas in the camera view
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label className="text-sm font-medium">Global ROI Control</Label>
-              <p className="text-sm text-muted-foreground">
-                Toggle region of interest for all detection classes
-              </p>
-            </div>
-            <Switch
-              checked={detectionClasses.every(
-                (cls) => regionOfInterest[cls.id]
-              )}
-              onCheckedChange={toggleAllRegions}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Sensitivity Control */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="w-5 h-5" />
-            Detection Sensitivity
-          </CardTitle>
-          <CardDescription>
-            Adjust the confidence threshold for object detection (20% - 90%)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium">
-                  Sensitivity: {Math.round(sensitivity * 100)}%
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Higher values = fewer but more confident detections
-                </p>
-              </div>
-              <Badge variant="outline" className="ml-4">
-                {sensitivity < 0.4 ? "High Sensitivity" : 
-                 sensitivity < 0.7 ? "Medium Sensitivity" : "Low Sensitivity"}
-              </Badge>
-            </div>
-            <div className="px-3">
-              <Slider
-                value={[sensitivity]}
-                onValueChange={(value) => setSensitivity(value[0])}
-                max={0.9}
-                min={0.2}
-                step={0.05}
-                className="w-full"
-              />
-              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                <span>20% - More detections</span>
-                <span>90% - Fewer, confident detections</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Focus Duration Control */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Target className="w-5 h-5" />
-            Focus Duration
-          </CardTitle>
-          <CardDescription>
-            Control how long focus highlights stay visible (1s, 2s, 3s, or always on)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium">
-                  Duration: {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {focusDuration === 4 ? 'Focus stays active until object leaves' : 
-                   `Focus highlights show for ${focusDuration} second${focusDuration > 1 ? 's' : ''} then fade`}
-                </p>
-              </div>
-              <Badge variant="outline" className="ml-4">
-                {focusDuration === 4 ? "Always On" : 
-                 focusDuration === 1 ? "Quick Focus" : 
-                 focusDuration === 2 ? "Medium Focus" : "Long Focus"}
-              </Badge>
-            </div>
-            <div className="px-3">
-              <Slider
-                value={[focusDuration]}
-                onValueChange={(value) => setFocusDuration(value[0])}
-                max={4}
-                min={1}
-                step={1}
-                className="w-full"
-              />
-              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                <span>1s</span>
-                <span>2s</span>
-                <span>3s</span>
-                <span>Always</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Model Performance Control */}
       <Card>
@@ -457,6 +335,129 @@ export default function AlertManagement() {
                 </div>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sensitivity Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Detection Sensitivity
+          </CardTitle>
+          <CardDescription>
+            Adjust the confidence threshold for object detection (20% - 90%)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Sensitivity: {Math.round(sensitivity * 100)}%
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Higher values = fewer but more confident detections
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {sensitivity < 0.4 ? "High Sensitivity" : 
+                 sensitivity < 0.7 ? "Medium Sensitivity" : "Low Sensitivity"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[sensitivity]}
+                onValueChange={(value) => setSensitivity(value[0])}
+                max={0.9}
+                min={0.2}
+                step={0.05}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>20% - More detections</span>
+                <span>90% - Fewer, confident detections</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Focus Duration Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="w-5 h-5" />
+            Focus Duration
+          </CardTitle>
+          <CardDescription>
+            Control how long focus highlights stay visible (1s, 2s, 3s, or always on)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Duration: {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  {focusDuration === 4 ? 'Focus stays active until object leaves' : 
+                   `Focus highlights show for ${focusDuration} second${focusDuration > 1 ? 's' : ''} then fade`}
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {focusDuration === 4 ? "Always On" : 
+                 focusDuration === 1 ? "Quick Focus" : 
+                 focusDuration === 2 ? "Medium Focus" : "Long Focus"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[focusDuration]}
+                onValueChange={(value) => setFocusDuration(value[0])}
+                max={4}
+                min={1}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>1s</span>
+                <span>2s</span>
+                <span>3s</span>
+                <span>Always</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Global Region of Interest Control */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="w-5 h-5" />
+            Region of Interest
+          </CardTitle>
+          <CardDescription>
+            Enable region-based detection for specific areas in the camera view
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-sm font-medium">Global ROI Control</Label>
+              <p className="text-sm text-muted-foreground">
+                Toggle region of interest for all detection classes
+              </p>
+            </div>
+            <Switch
+              checked={detectionClasses.every(
+                (cls) => regionOfInterest[cls.id]
+              )}
+              onCheckedChange={toggleAllRegions}
+            />
           </div>
         </CardContent>
       </Card>
