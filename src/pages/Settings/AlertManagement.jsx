@@ -364,10 +364,17 @@ export default function AlertManagement() {
             Configure model performance, detection alerts and regions of interest
           </p>
         </div>
-        <Badge variant="outline" className="flex items-center gap-2">
-          <Bell className="w-4 h-4" />
-          {getTotalActiveAlertsCount()} Active Alerts
-        </Badge>
+        <div className="flex items-center gap-1 px-1 py-0 bg-blue-50 border-2 border-green-200 rounded-lg">
+          <Bell className="w-8 h-8 text-green-600" />
+          <div className="flex items-center gap-1">
+            <span className="text-2xl font-bold mr-1 text-green-700">
+              {getTotalActiveAlertsCount()}
+            </span>
+            <span className="text-sm font-medium text-green-600">
+              Active Alerts
+            </span>
+          </div>
+        </div>
       </div>
 
 
