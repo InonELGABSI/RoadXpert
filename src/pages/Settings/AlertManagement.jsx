@@ -18,7 +18,7 @@ import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity } from "lucide-react";
 import * as tf from '@tensorflow/tfjs';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Tooltip,
   TooltipContent,
@@ -75,29 +75,44 @@ export default function AlertManagement() {
     isActive: false
   });
 
-  // Performance level mapping
-  const performanceLevels = {
+  // Better mobile detection function
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+  };
+
+  // Performance level mapping - using useMemo to avoid initialization order issues
+  const performanceLevels = useMemo(() => ({
     unlimited: {
       runtime: 'webgl', // Enhanced mode for future
       label: 'Ultimate',
-      description: 'Future enhanced GPU processing (currently same as Amazing)',
+      description: 'Future powerful GPU processing up to the device limits',
       details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
       icon: Monitor,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
       borderColor: 'border-purple-200',
-      disabled: false
+      disabled: false,
+      maxFps: null // Unlimited FPS
     },
     amazing: {
       runtime: 'webgl',
       label: 'Amazing',
-      description: 'High-speed GPU processing for real-time detection',
+      description: isTouchDevice() 
+        ? <>
+            High-speed GPU processing<br/>
+            <span className="text-xs font-bold text-muted-foreground">
+              on Mobile:<br/>
+              Limited to 15 FPS for battery efficiency
+            </span>
+          </>
+        : 'High-speed GPU processing for real-time detection',
       details: 'WebGL backend with GPU acceleration - fastest inference speed',
       icon: Zap,
       color: 'text-green-600',
       bgColor: 'bg-green-50',
       borderColor: 'border-green-200',
-      disabled: false
+      disabled: false,
+      maxFps: isTouchDevice() ? 15 : null // 15 FPS limit on mobile, unlimited on desktop
     },
     normal: {
       runtime: 'wasm',
@@ -108,9 +123,10 @@ export default function AlertManagement() {
       color: 'text-blue-600',
       bgColor: 'bg-blue-50',
       borderColor: 'border-blue-200',
-      disabled: false
+      disabled: false,
+      maxFps: 10 // Conservative FPS for CPU mode
     }
-  };
+  }), []);
 
   // Update memory info periodically
   useEffect(() => {
@@ -337,11 +353,6 @@ export default function AlertManagement() {
   }, []);
 
   const [showMobileTooltip, setShowMobileTooltip] = useState(false);
-
-  // Better mobile detection function
-  const isTouchDevice = () => {
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
-  };
 
   return (
     <>

@@ -24,6 +24,37 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     sensitivity,
     roiVisibility
   } = useAlerts();
+  
+  // Mobile detection for FPS limiting
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+  };
+
+  // Get current performance level and FPS limit
+  const getCurrentFpsLimit = () => {
+    try {
+      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
+      
+      // Performance levels mapping (matching AlertManagement.jsx)
+      const performanceLevels = {
+        unlimited: { runtime: 'webgl', maxFps: null },
+        amazing: { runtime: 'webgl', maxFps: isTouchDevice() ? 15 : null },
+        normal: { runtime: 'wasm', maxFps: 10 }
+      };
+      
+      const currentLevel = performanceLevels[savedPerformanceLevel];
+      const maxFps = currentLevel?.maxFps;
+      
+      if (maxFps) {
+        console.log(`📱 FPS limiting active: ${maxFps} FPS (Performance: ${savedPerformanceLevel}, Device: ${isTouchDevice() ? 'Mobile' : 'Desktop'})`);
+      }
+      
+      return maxFps;
+    } catch (error) {
+      console.warn('Error getting FPS limit:', error);
+      return null;
+    }
+  };
 
   // Create alert functions object to pass to detect functions
   const alertFunctions = {
@@ -38,6 +69,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   // Function to restart detection
   const restartDetection = () => {
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
+      const maxFps = getCurrentFpsLimit();
       console.log('📷 Restarting webcam detection');
       detectVideo(
         cameraRef.current,
@@ -51,7 +83,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           }
         },
         alertFunctions,
-        sensitivity
+        sensitivity,
+        maxFps // Add FPS limiting
       );
     }
   };
@@ -190,7 +223,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
               playsInline
               webkit-playsinline="true"
               ref={cameraRef}
-              onPlay={() =>
+              onPlay={() => {
+                const maxFps = getCurrentFpsLimit();
                 detectVideo(
                   cameraRef.current,
                   model,
@@ -203,9 +237,10 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
                     }
                   },
                   alertFunctions,
-                  sensitivity
-                )
-              }
+                  sensitivity,
+                  maxFps // Add FPS limiting
+                );
+              }}
               style={{
                 width: "100%",
                 height: "auto",

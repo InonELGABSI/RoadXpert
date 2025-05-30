@@ -36,6 +36,33 @@ const Home = () => {
     getUserOnMove
   };
 
+  // Mobile detection for FPS limiting
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+  };
+
+  // Get current performance level and FPS limit
+  const getCurrentFpsLimit = () => {
+    try {
+      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
+      
+      // Performance levels mapping (matching AlertManagement.jsx)
+      const performanceLevels = {
+        unlimited: { runtime: 'webgl', maxFps: null },
+        amazing: { runtime: 'webgl', maxFps: isTouchDevice() ? 15 : null },
+        normal: { runtime: 'wasm', maxFps: null }
+      };
+      
+      const currentLevel = performanceLevels[savedPerformanceLevel];
+      const maxFps = currentLevel?.maxFps;
+      
+      return maxFps;
+    } catch (error) {
+      console.warn('Error getting FPS limit:', error);
+      return null;
+    }
+  };
+
   // references
   const imageRef = useRef(null);
   const videoRef = useRef(null);
@@ -47,6 +74,7 @@ const Home = () => {
   // Function to restart detection for active videos
   const restartActiveDetection = () => {
     console.log('🔄 Restarting detection with new runtime/model');
+    const maxFps = getCurrentFpsLimit();
     
     // Check if video elements are playing and restart detection
     if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
@@ -58,7 +86,8 @@ const Home = () => {
         detectionActiveRef,
         null,
         alertFunctions,
-        sensitivity
+        sensitivity,
+        maxFps
       );
     }
     
@@ -71,7 +100,8 @@ const Home = () => {
         detectionActiveRef,
         null,
         alertFunctions,
-        sensitivity
+        sensitivity,
+        maxFps
       );
     }
   };
@@ -129,7 +159,8 @@ const Home = () => {
                 pointerEvents: "none",
               }}
               ref={videoRef}
-              onPlay={() =>
+              onPlay={() => {
+                const maxFps = getCurrentFpsLimit();
                 detectVideo(
                   videoRef.current,
                   model,
@@ -137,9 +168,10 @@ const Home = () => {
                   detectionActiveRef,
                   null,
                   alertFunctions,
-                  sensitivity
-                )
-              }
+                  sensitivity,
+                  maxFps
+                );
+              }}
             />
             {/* Camera Canvas */}
             <video
@@ -154,7 +186,8 @@ const Home = () => {
                 pointerEvents: "none",
               }}
               ref={cameraRef}
-              onPlay={() =>
+              onPlay={() => {
+                const maxFps = getCurrentFpsLimit();
                 detectVideo(
                   cameraRef.current,
                   model, 
@@ -162,9 +195,10 @@ const Home = () => {
                   detectionActiveRef,
                   null,
                   alertFunctions,
-                  sensitivity
-                )
-              }
+                  sensitivity,
+                  maxFps
+                );
+              }}
             />
             <canvas
               ref={canvasRef}

@@ -351,6 +351,11 @@ export const resetDetectionId = () => {
  * @param {HTMLVideoElement} vidSource video source
  * @param {tf.GraphModel} model loaded YOLOv8 tensorflow.js model
  * @param {HTMLCanvasElement} canvasRef canvas reference
+ * @param {React.MutableRefObject} activeRef reference to detection active state
+ * @param {Function} setPerformanceData callback for performance metrics
+ * @param {Object} alertFunctions alert system functions
+ * @param {number} sensitivity confidence threshold (0.2 to 0.9)
+ * @param {number|null} maxFps maximum FPS limit for mobile heat management
  */
 export const detectVideo = (
   vidSource, 
@@ -359,7 +364,8 @@ export const detectVideo = (
   activeRef, 
   setPerformanceData = null,
   alertFunctions = null,
-  sensitivity = 0.5 // Confidence threshold (0.2 to 0.9)
+  sensitivity = 0.5, // Confidence threshold (0.2 to 0.9)
+  maxFps = null // FPS limit for mobile optimization
 ) => {
   // Create a unique ID for this detection loop
   const currentDetectionId = ++globalDetectionId;
@@ -370,6 +376,12 @@ export const detectVideo = (
   console.log(`📹 Source: ${sourceInfo}`);
   console.log(`🧠 Model: ${model.name}`);
   console.log(`📐 Model Input Shape: [${model.inputShape.join(', ')}]`);
+  
+  // FPS limiting setup
+  const minFrameTime = maxFps ? 1000 / maxFps : 0;
+  if (maxFps) {
+    console.log(`🎯 FPS limited to ${maxFps} (min frame time: ${minFrameTime.toFixed(1)}ms) for mobile optimization`);
+  }
   
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
@@ -416,8 +428,22 @@ export const detectVideo = (
       return;
     }
 
-    // Calculate delta time for the current frame
+    // FPS limiting logic
     const currentTime = performance.now();
+    const timeSinceLastFrame = currentTime - lastFrameTime;
+    
+    if (maxFps && timeSinceLastFrame < minFrameTime) {
+      // Not enough time has passed, schedule for later
+      const remainingTime = minFrameTime - timeSinceLastFrame;
+      setTimeout(() => {
+        if (currentDetectionId === globalDetectionId) {
+          requestAnimationFrame(detectFrame);
+        }
+      }, remainingTime);
+      return;
+    }
+
+    // Calculate delta time for the current frame
     const delta = currentTime - lastFrameTime;
     lastFrameTime = currentTime;
 
