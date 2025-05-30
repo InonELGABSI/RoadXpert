@@ -1,5 +1,5 @@
 import React, { createContext, useState, useCallback, useEffect } from "react";
-import { setFocusDuration as updateTimeoutManagerFocusDuration } from "@/alerts/timeoutManager";
+import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
 
 // Detection classes data
 export const detectionClasses = [
@@ -73,7 +73,8 @@ const STORAGE_KEYS = {
   ROI_VISIBILITY: 'roiVisibility',
   SENSITIVITY: 'alertsSensitivity',
   FOCUS_DURATION: 'alertsFocusDuration',
-  USER_ON_MOVE: 'alertsUserOnMove'
+  USER_ON_MOVE: 'alertsUserOnMove',
+  ALERT_TIMEOUT: 'alertTimeout' // Unified timeout for all alert types
 };
 
 const saveToStorage = (key, value) => {
@@ -151,6 +152,11 @@ export const AlertsProvider = ({ children }) => {
     loadFromStorage(STORAGE_KEYS.ROI_VISIBILITY, true)
   );
 
+  // Alert timeout settings - controls cooldown periods for voice and focus alerts
+  const [alertTimeout, setAlertTimeout] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ALERT_TIMEOUT, 10) // Default: 10 seconds
+  );
+
   // Auto-save to localStorage when state changes
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
@@ -186,6 +192,25 @@ export const AlertsProvider = ({ children }) => {
       window.clearRoiCache();
     }
   }, [roiVisibility]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ALERT_TIMEOUT, alertTimeout);
+    console.log('💾 Alert timeout setting saved to localStorage');
+  }, [alertTimeout]);
+
+  useEffect(() => {
+    updateTimeoutManagerFocusDuration(focusDuration);
+  }, [focusDuration]);
+
+  useEffect(() => {
+    console.log(`🔧 AlertsContext: Setting alert timeout to ${alertTimeout}s`);
+    try {
+      setGlobalAlertTimeout(alertTimeout);
+      console.log(`✅ Alert timeout manager updated successfully`);
+    } catch (error) {
+      console.error(`❌ Error calling setGlobalAlertTimeout:`, error);
+    }
+  }, [alertTimeout]);
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {
@@ -356,10 +381,6 @@ export const AlertsProvider = ({ children }) => {
     ).length;
   }, [getActiveAlertsCount]);
 
-  useEffect(() => {
-    updateTimeoutManagerFocusDuration(focusDuration);
-  }, [focusDuration]);
-
   return (
     <AlertsContext.Provider
       value={{
@@ -380,6 +401,8 @@ export const AlertsProvider = ({ children }) => {
         setFocusDuration,
         roiVisibility,
         setRoiVisibility,
+        alertTimeout,
+        setAlertTimeout,
         
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,

@@ -8,11 +8,11 @@ function App() {
   return (
     <>
       <RuntimeProvider>
-        <AlertsProvider>
-          <Router />
-          <PWABadge />
-          {/* <WelcomePopup /> */}
-        </AlertsProvider>
+      <AlertsProvider>
+        <Router />
+        <PWABadge />
+        {/* <WelcomePopup /> */}
+      </AlertsProvider>
       </RuntimeProvider>
     </>
   );

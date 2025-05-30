@@ -2,6 +2,7 @@ import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
 import { useRuntime } from "@/contexts/RuntimeContext.jsx";
 import { stopAllDetection } from "@/utils/detect";
+import { classToRoiTypeMap } from "@/alerts/roiMap";
 import {
   Card,
   CardContent,
@@ -39,7 +40,9 @@ export default function AlertManagement() {
     focusDuration,
     setFocusDuration,
     roiVisibility,
-    setRoiVisibility
+    setRoiVisibility,
+    alertTimeout,
+    setAlertTimeout
   } = useAlerts();
 
   const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
@@ -295,6 +298,23 @@ export default function AlertManagement() {
     }
   };
 
+  // Helper function to get ROI area label for a detection class
+  const getRoiAreaForClass = (detectionClass) => {
+    // Try both English and Hebrew names to find the ROI area
+    const englishName = detectionClass.englishName;
+    const hebrewName = detectionClass.hebrewName;
+    
+    const roiType = classToRoiTypeMap[englishName] || classToRoiTypeMap[hebrewName];
+    
+    if (roiType === 'topScreen') {
+      return ' (top screen)';
+    } else if (roiType === 'pathway') {
+      return ' (path)';
+    }
+    
+    return ''; // Return empty string if no mapping found
+  };
+
   // Effect to stop all detection when the component mounts
   useEffect(() => {
     stopAllDetection();
@@ -535,8 +555,8 @@ export default function AlertManagement() {
                 className="w-full"
               />
               <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                <span>20% - More detections</span>
-                <span>90% - Fewer, confident detections</span>
+                <span>20%</span>
+                <span>90%</span>
               </div>
             </div>
           </div>
@@ -586,6 +606,54 @@ export default function AlertManagement() {
                 <span>2s</span>
                 <span>3s</span>
                 <span>Always</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Alert Timeout Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-5 h-5" />
+            Alert Timeout Settings
+          </CardTitle>
+          <CardDescription>
+            Configure how long to wait before alerts can repeat for the same object
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Unified Alert Timeout */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-sm font-medium">
+                  Alert Timeout: {alertTimeout}s
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  applies to both voice and focus alerts
+                </p>
+              </div>
+              <Badge variant="outline" className="ml-4">
+                {alertTimeout <= 7 ? "Frequent" : 
+                 alertTimeout <= 12 ? "Balanced" : "Patient"}
+              </Badge>
+            </div>
+            <div className="px-3">
+              <Slider
+                value={[alertTimeout]}
+                onValueChange={(value) => setAlertTimeout(value[0])}
+                max={20}
+                min={5}
+                step={5}
+                className="w-full"
+              />
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>5s</span>
+                <span>10s</span>
+                <span>15s</span>
+                <span>20s</span>
               </div>
             </div>
           </div>
@@ -669,7 +737,7 @@ export default function AlertManagement() {
                 <div className="flex items-center gap-2">
                   <Globe className="w-4 h-4 text-gray-600" />
                   <Label className="text-sm font-medium">
-                    Region of Interest
+                    Region of Interest{getRoiAreaForClass(detectionClass)}
                   </Label>
                 </div>
                 <Switch
