@@ -19,6 +19,12 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity } from "lucide-react";
 import * as tf from '@tensorflow/tfjs';
 import { useState, useEffect } from 'react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export default function AlertManagement() {
   const {
@@ -42,7 +48,17 @@ export default function AlertManagement() {
     roiVisibility,
     setRoiVisibility,
     alertTimeout,
-    setAlertTimeout
+    setAlertTimeout,
+    isBoxEnabled,
+    isVoiceEnabled,
+    isFocusEnabled,
+    toggleBoxForAll,
+    toggleVoiceForAll,
+    toggleFocusForAll,
+    toggleBoxForClass,
+    toggleVoiceForClass,
+    toggleFocusForClass,
+    toggleRegionForClass
   } = useAlerts();
 
   const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
@@ -320,6 +336,13 @@ export default function AlertManagement() {
     stopAllDetection();
   }, []);
 
+  const [showMobileTooltip, setShowMobileTooltip] = useState(false);
+
+  // Better mobile detection function
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+  };
+
   return (
     <>
       {/* Header */}
@@ -386,11 +409,6 @@ export default function AlertManagement() {
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold">{level.label}</span>
-                                {key === 'unlimited' && (
-                                  <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
-                                    Enhanced
-                                  </Badge>
-                                )}
                                 {isSelected && (
                                   <Badge variant="secondary" className="text-xs">
                                     Active
@@ -546,18 +564,83 @@ export default function AlertManagement() {
               </Badge>
             </div>
             <div className="px-3">
-              <Slider
-                value={[sensitivity]}
-                onValueChange={(value) => setSensitivity(value[0])}
-                max={0.9}
-                min={0.2}
-                step={0.05}
-                className="w-full"
-              />
+              <TooltipProvider>
+                <div className="relative">
+                  <Slider
+                    value={[sensitivity]}
+                    onValueChange={(value) => setSensitivity(value[0])}
+                    max={0.9}
+                    min={0.2}
+                    step={0.05}
+                    className="w-full"
+                  />
+                  {/* Recommended threshold indicator */}
+                  <button 
+                    className="absolute top-1/2 -translate-y-1/2 w-6 h-6 bg-yellow-400 border-2 border-yellow-600 rounded-full shadow-lg cursor-pointer hover:bg-yellow-500 transition-colors z-10 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-yellow-500 touch-manipulation"
+                    style={{ 
+                      left: `calc(${((0.3 - 0.2) / (0.9 - 0.2)) * 100}% - 12px)`, // 12px is half of 24px width to center the dot
+                    }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
+                      // If slider is not at 30%, move it there
+                      if (Math.abs(sensitivity - 0.3) > 0.025) { // Allow small tolerance
+                        setSensitivity(0.3);
+                      } else {
+                        // If already at 30%, show mobile-friendly tooltip
+                        setShowMobileTooltip(true);
+                        setTimeout(() => setShowMobileTooltip(false), 3000); // Auto-hide after 3 seconds
+                      }
+                    }}
+                    onTouchStart={(e) => {
+                      // Prevent scrolling when touching the button
+                      e.stopPropagation();
+                    }}
+                    type="button"
+                    aria-label="Recommended 30% threshold - tap to set or view info"
+                  >
+                    <div className="w-2 h-2 bg-yellow-800 rounded-full" />
+                  </button>
+                </div>
+              </TooltipProvider>
+              
+              {/* Mobile tooltip for recommendation */}
+              {showMobileTooltip && (
+                <>
+                  {/* Backdrop */}
+                  <div 
+                    className="fixed inset-0 bg-black bg-opacity-20 z-40"
+                    onClick={() => setShowMobileTooltip(false)}
+                  />
+                  
+                  {/* Tooltip */}
+                  <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 p-4 bg-yellow-500 text-white rounded-lg shadow-xl z-50 animate-in fade-in-0 slide-in-from-top-4 max-w-sm mx-auto">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="font-semibold">💡 Recommended: 30%</div>
+                        <div className="text-sm mt-1">
+                          Optimal balance for detection accuracy
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setShowMobileTooltip(false)}
+                        className="ml-2 p-1 rounded-full hover:bg-yellow-600 transition-colors flex-shrink-0"
+                        aria-label="Close tooltip"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+              
               <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                 <span>20%</span>
                 <span>90%</span>
               </div>
+              
+
             </div>
           </div>
         </CardContent>
