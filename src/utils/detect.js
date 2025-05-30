@@ -386,10 +386,16 @@ export const detectVideo = (
 
       // Always update performance data if setPerformanceData is provided
       if (setPerformanceData) {
-        setPerformanceData((prev) => ({
-          ...prev,
-          ...perfData
-        }));
+        // Call the FPS callback with the calculated FPS
+        if (typeof setPerformanceData === 'function' && !isNaN(meanFPS)) {
+          setPerformanceData(meanFPS.toFixed(2));
+        } else {
+          // If it's a state setter function, use the old way
+          setPerformanceData((prev) => ({
+            ...prev,
+            ...perfData
+          }));
+        }
       }
 
       // Always save to FPS history regardless of setPerformanceData
