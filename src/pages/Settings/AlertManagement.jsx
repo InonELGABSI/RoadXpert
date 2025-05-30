@@ -110,24 +110,15 @@ export default function AlertManagement() {
       const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
       
       if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
-        // Check if the saved level matches the current runtime
-        const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+        // Always prioritize the saved performance level if it exists and is valid
+        console.log(`🔄 Restoring saved performance level: ${savedPerformanceLevel}`);
+        setModelPerformance(savedPerformanceLevel);
         
-        if (savedLevelRuntime === runtime) {
-          // The saved performance level matches current runtime, use it
-          console.log(`🔄 Restoring saved performance level: ${savedPerformanceLevel}`);
-          setModelPerformance(savedPerformanceLevel);
-        } else {
-          // The saved level doesn't match current runtime, find a matching one
-          const matchingLevel = Object.keys(performanceLevels).find(
-            level => performanceLevels[level].runtime === runtime && !performanceLevels[level].disabled
-          );
-          
-          if (matchingLevel) {
-            console.log(`🔄 Runtime changed, updating performance level: ${runtime} → ${matchingLevel}`);
-            setModelPerformance(matchingLevel);
-            localStorage.setItem('modelPerformanceLevel', matchingLevel);
-          }
+        // Check if we need to update the runtime to match the saved performance
+        const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+        if (savedLevelRuntime !== runtime) {
+          console.log(`🔄 Updating runtime to match saved performance: ${runtime} → ${savedLevelRuntime}`);
+          switchRuntime(savedLevelRuntime);
         }
       } else {
         // No saved level, find a matching one for current runtime
@@ -143,7 +134,7 @@ export default function AlertManagement() {
       }
       setIsInitialized(true);
     }
-  }, [runtime, isInitialized, modelPerformance, performanceLevels]);
+  }, [runtime, isInitialized, modelPerformance, performanceLevels, switchRuntime]);
 
   // Handle performance level change
   const handlePerformanceChange = async (newPerformance) => {
