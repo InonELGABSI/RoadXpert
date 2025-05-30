@@ -137,7 +137,7 @@ export const RuntimeProvider = ({ children }) => {
   useEffect(() => {
     const initializeBackend = async () => {
       try {
-        // Try WebAssembly first (default)
+        // Try WebAssembly first (new default)
         const wasmBackend = await import('@tensorflow/tfjs-backend-wasm');
         const wasmBasePath = window.location.origin + '/node_modules/@tensorflow/tfjs-backend-wasm/dist/';
         wasmBackend.setWasmPaths({
@@ -150,18 +150,20 @@ export const RuntimeProvider = ({ children }) => {
         await tf.ready();
         setRuntime('wasm');
         console.log('✅ Runtime initialized: WebAssembly');
-      } catch (error) {
+      } catch (wasmError) {
         try {
+          // Fallback to WebGL
           await tf.setBackend('webgl');
           await tf.ready();
           setRuntime('webgl');
-          console.log('✅ Runtime initialized: WebGL');
+          console.log('✅ Runtime initialized: WebGL (fallback)');
         } catch (webglError) {
           try {
+            // Final fallback to CPU
             await tf.setBackend('cpu');
             await tf.ready();
             setRuntime('cpu');
-            console.log('✅ Runtime initialized: CPU');
+            console.log('✅ Runtime initialized: CPU (final fallback)');
           } catch (cpuError) {
             console.error('❌ Runtime initialization failed');
           }
@@ -206,6 +208,25 @@ export const RuntimeProvider = ({ children }) => {
     // Global function to switch to WebAssembly CPU
     window.switchToWASM = () => {
       switchRuntime('wasm');
+    };
+
+    // Global functions for Model Performance system
+    window.setAmazingPerformance = () => {
+      console.log('🚀 Setting Amazing Performance (GPU/WebGL)');
+      switchRuntime('webgl');
+    };
+
+    window.setNormalPerformance = () => {
+      console.log('⚡ Setting Normal Performance (CPU/WebAssembly)');
+      switchRuntime('wasm');
+    };
+
+    window.getPerformanceLevel = () => {
+      const level = runtime === 'webgl' ? 'Amazing (GPU)' : 
+                   runtime === 'wasm' ? 'Normal (CPU)' : 
+                   'Unknown';
+      console.log(`🎯 Current Performance Level: ${level}`);
+      return level;
     };
 
     // Global function to debug detection loops
@@ -283,6 +304,9 @@ export const RuntimeProvider = ({ children }) => {
       delete window.switchToGPU;
       delete window.switchToCPU;
       delete window.switchToWASM;
+      delete window.setAmazingPerformance;
+      delete window.setNormalPerformance;
+      delete window.getPerformanceLevel;
       delete window.verifyRuntimeSwitch;
       delete window.debugDetection;
       delete window.startRuntimeMonitoring;

@@ -1,6 +1,6 @@
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
-import RuntimeSelector from "@/components/ui/RuntimeSelector";
+import { useRuntime } from "@/contexts/RuntimeContext.jsx";
 import {
   Card,
   CardContent,
@@ -13,7 +13,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import { Bell, Volume2, Square, Target, Globe, Settings } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity } from "lucide-react";
+import * as tf from '@tensorflow/tfjs';
+import { useState, useEffect } from 'react';
 
 export default function AlertManagement() {
   const {
@@ -36,6 +39,154 @@ export default function AlertManagement() {
     setFocusDuration
   } = useAlerts();
 
+  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
+
+  // Model Performance state - maps performance levels to runtime backends
+  const [modelPerformance, setModelPerformance] = useState('normal'); // Default to normal (WebAssembly)
+  const [memoryInfo, setMemoryInfo] = useState(null);
+  const [backendInfo, setBackendInfo] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
+
+  // Performance level mapping
+  const performanceLevels = {
+    unlimited: {
+      runtime: 'webgl', // Enhanced mode for future
+      label: 'Ultimate',
+      description: 'Future enhanced GPU processing (currently same as Amazing)',
+      details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
+      icon: Monitor,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50',
+      borderColor: 'border-purple-200',
+      disabled: false
+    },
+    amazing: {
+      runtime: 'webgl',
+      label: 'Amazing',
+      description: 'High-speed GPU processing for real-time detection',
+      details: 'WebGL backend with GPU acceleration - fastest inference speed',
+      icon: Zap,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50',
+      borderColor: 'border-green-200',
+      disabled: false
+    },
+    normal: {
+      runtime: 'wasm',
+      label: 'Normal',
+      description: 'Reliable CPU processing with WebAssembly optimization',
+      details: 'WebAssembly backend with CPU processing - balanced performance',
+      icon: Cpu,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50',
+      borderColor: 'border-blue-200',
+      disabled: false
+    }
+  };
+
+  // Update memory info periodically
+  useEffect(() => {
+    const updateInfo = () => {
+      try {
+        setMemoryInfo(tf.memory());
+        setBackendInfo({
+          current: tf.getBackend(),
+          available: ['wasm', 'webgl']
+        });
+      } catch (error) {
+        console.error('Error getting TensorFlow info:', error);
+      }
+    };
+
+    updateInfo();
+    const interval = setInterval(updateInfo, 2000);
+    return () => clearInterval(interval);
+  }, [runtime]);
+
+  // Initialize model performance based on current runtime (only on mount)
+  useEffect(() => {
+    if (!isInitialized && runtime) {
+      // First, try to get the saved performance level from localStorage
+      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
+      
+      if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
+        // Check if the saved level matches the current runtime
+        const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+        
+        if (savedLevelRuntime === runtime) {
+          // The saved performance level matches current runtime, use it
+          console.log(`🔄 Restoring saved performance level: ${savedPerformanceLevel}`);
+          setModelPerformance(savedPerformanceLevel);
+        } else {
+          // The saved level doesn't match current runtime, find a matching one
+          const matchingLevel = Object.keys(performanceLevels).find(
+            level => performanceLevels[level].runtime === runtime && !performanceLevels[level].disabled
+          );
+          
+          if (matchingLevel) {
+            console.log(`🔄 Runtime changed, updating performance level: ${runtime} → ${matchingLevel}`);
+            setModelPerformance(matchingLevel);
+            localStorage.setItem('modelPerformanceLevel', matchingLevel);
+          }
+        }
+      } else {
+        // No saved level, find a matching one for current runtime
+        const matchingLevel = Object.keys(performanceLevels).find(
+          level => performanceLevels[level].runtime === runtime && !performanceLevels[level].disabled
+        );
+        
+        if (matchingLevel && matchingLevel !== modelPerformance) {
+          console.log(`🔄 Initializing performance level to match runtime: ${runtime} → ${matchingLevel}`);
+          setModelPerformance(matchingLevel);
+          localStorage.setItem('modelPerformanceLevel', matchingLevel);
+        }
+      }
+      setIsInitialized(true);
+    }
+  }, [runtime, isInitialized, modelPerformance, performanceLevels]);
+
+  // Handle performance level change
+  const handlePerformanceChange = async (newPerformance) => {
+    if (newPerformance === 'unlimited') {
+      console.log('🚀 Ultimate performance mode selected! Currently uses same GPU processing as Amazing. Enhanced features coming soon!');
+      // Allow it to continue and use webgl like Amazing
+    }
+
+    const targetRuntime = performanceLevels[newPerformance].runtime;
+    const currentLevel = performanceLevels[modelPerformance]?.label;
+    const newLevel = performanceLevels[newPerformance]?.label;
+    
+    console.log(`🎯 Performance Level Change: ${currentLevel} → ${newLevel}`);
+    console.log(`⚙️ Runtime Backend: ${runtime} → ${targetRuntime}`);
+    
+    setModelPerformance(newPerformance);
+    
+    // Save the performance level selection to localStorage
+    localStorage.setItem('modelPerformanceLevel', newPerformance);
+    console.log(`💾 Saved performance level to localStorage: ${newPerformance}`);
+    
+    if (targetRuntime !== runtime) {
+      console.log(`🔄 Switching backend from ${runtime} to ${targetRuntime}...`);
+      await switchRuntime(targetRuntime);
+    } else {
+      console.log(`✅ Performance level updated (backend unchanged: ${runtime})`);
+    }
+  };
+
+  // Helper function to get readable runtime label
+  const getBackendLabel = (runtime) => {
+    switch (runtime) {
+      case 'webgl':
+        return 'WebGL (GPU)';
+      case 'wasm':
+        return 'WebAssembly (CPU)';
+      case 'cpu':
+        return 'CPU (Fallback)';
+      default:
+        return runtime || 'Loading...';
+    }
+  };
+
   // Helper function to check if an alert type is enabled for a class
   const isAlertEnabled = (detectionClass, alertType) => {
     switch (alertType.id) {
@@ -55,9 +206,9 @@ export default function AlertManagement() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Alert Management</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
           <p className="mt-1 text-gray-600">
-            Configure detection alerts and regions of interest
+            Configure model performance, detection alerts and regions of interest
           </p>
         </div>
         <Badge variant="outline" className="flex items-center gap-2">
@@ -189,19 +340,124 @@ export default function AlertManagement() {
         </CardContent>
       </Card>
 
-      {/* Runtime Selector */}
+      {/* Model Performance Control */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Settings className="w-5 h-5" />
-            Model Runtime
+            <Activity className="w-5 h-5" />
+            Model Performance
           </CardTitle>
           <CardDescription>
-            Choose between GPU acceleration (WebGL) or CPU processing (WebAssembly)
+            Choose your processing mode to optimize speed and system resources
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RuntimeSelector compact={true} showDebugInfo={true} />
+          <div className="space-y-6">
+            <RadioGroup 
+              value={modelPerformance} 
+              onValueChange={handlePerformanceChange}
+              className="grid grid-cols-1 gap-3"
+            >
+              {Object.entries(performanceLevels).map(([key, level]) => {
+                const IconComponent = level.icon;
+                const isSelected = modelPerformance === key;
+                const isChanging = isChangingBackend && modelPerformance === key;
+                
+                return (
+                  <div key={key} className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
+                    isSelected 
+                      ? `${level.borderColor} ${level.bgColor}` 
+                      : 'border-gray-200 hover:border-gray-300'
+                  } ${level.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem 
+                        value={key} 
+                        id={key}
+                        disabled={level.disabled || isChangingBackend}
+                        className="mt-1"
+                      />
+                      <Label htmlFor={key} className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${level.bgColor}`}>
+                              {isChanging ? (
+                                <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                              ) : (
+                                <IconComponent className={`w-5 h-5 ${level.color}`} />
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">{level.label}</span>
+                                {key === 'unlimited' && (
+                                  <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
+                                    Enhanced
+                                  </Badge>
+                                )}
+                                {isSelected && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Active
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-muted-foreground">{level.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </div>
+                );
+              })}
+            </RadioGroup>
+
+            {/* System Information */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Current Setup</h4>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Backend:</span>
+                    <span className="font-medium">{getBackendLabel(runtime)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Mode:</span>
+                    <span className="font-medium">{performanceLevels[modelPerformance]?.label}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <Badge variant={isChangingBackend ? "secondary" : "default"} className="text-xs">
+                      {isChangingBackend ? "Switching..." : "Ready"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Memory Usage</h4>
+                <div className="space-y-1 text-sm">
+                  {memoryInfo ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Tensors:</span>
+                        <span className="font-medium">{memoryInfo.numTensors}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Memory:</span>
+                        <span className="font-medium">{Math.round(memoryInfo.numBytes / 1024 / 1024)}MB</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">GPU:</span>
+                        <span className="font-medium">{runtime === 'webgl' ? 'Active' : 'Inactive'}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-muted-foreground">Loading...</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
