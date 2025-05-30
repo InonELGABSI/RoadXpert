@@ -7,8 +7,10 @@ export const classMessageMap = {
   "אופנוע":      "Warning: motorcycle detected!",
   "אוטובוס":     "Warning: bus detected!",
   "משאית":       "Warning: truck detected!",
-  "רמזור":       "Warning: traffic light ahead!",
-  "תמרור עצור":  "Warning: stop sign ahead!",
+  "רמזור אדום":       "Warning: red traffic light ahead!",
+  "רמזור ירוק":  "Warning: green traffic light ahead!",
+  "רמזור לא זמין":  "Warning: traffic light not available!",
+  "בור":  "Warning: hole ahead!",
 };
 
 const roiMessageMap = {

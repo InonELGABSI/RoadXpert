@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
+import { useAlerts } from "@/hooks/useAlerts.js";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
 
@@ -9,6 +10,25 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const webcam = new Webcam();
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
+
+  // Get alert functions from context
+  const {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove,
+    sensitivity
+  } = useAlerts();
+
+  // Create alert functions object to pass to detect functions
+  const alertFunctions = {
+    isUserEnabledForBox,
+    isUserEnabledForFocus,
+    isUserEnabledForVoice,
+    isUserEnabledForRoi,
+    getUserOnMove
+  };
 
   useEffect(() => {
     if (open) {
@@ -48,7 +68,10 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
                   cameraRef.current,
                   model,
                   WebcamRef.current,
-                  detectionActiveRef
+                  detectionActiveRef,
+                  null,
+                  alertFunctions,
+                  sensitivity
                 )
               }
               style={{
