@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import ExampleItem from "./ExampleItem.jsx/ExampleItem";
+import RuntimeSelector from "@/components/ui/RuntimeSelector";
 import useLoadModel from "@/hooks/useLoadModel";
-import Loader
- from "@/components/ui/Loader/loader";
+import Loader from "@/components/ui/Loader/loader";
+
 const Examples = () => {
   const { model, loading } = useLoadModel("roadxpert_x1");
   const [activeExampleId, setActiveExampleId] = useState(null);
@@ -18,6 +19,9 @@ const Examples = () => {
 
   return (
     <div className="max-w-4xl p-6 mx-auto">
+      <div className="mb-6 flex justify-center">
+        <RuntimeSelector />
+      </div>
       {videos.map((video, index) => (
         <ExampleItem
           key={video}
