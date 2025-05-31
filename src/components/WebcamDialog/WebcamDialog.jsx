@@ -39,7 +39,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       const performanceLevels = {
         unlimited: { runtime: 'webgl', maxFps: null },
         amazing: { runtime: 'webgl', maxFps: 15 }, // Always 15 FPS for Amazing mode
-        normal: { runtime: 'wasm', maxFps: 10 }
+        normal: { runtime: 'wasm', maxFps: null }
       };
       
       const currentLevel = performanceLevels[savedPerformanceLevel];

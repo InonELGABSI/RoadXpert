@@ -129,7 +129,7 @@ export default function AlertManagement() {
       bgColor: 'bg-blue-50',
       borderColor: 'border-blue-200',
       disabled: false,
-      maxFps: 10 // Conservative FPS for CPU mode
+      maxFps: null // Conservative FPS for CPU mode
     }
   }), []);
 
