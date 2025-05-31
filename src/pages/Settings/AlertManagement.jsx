@@ -418,7 +418,7 @@ export default function AlertManagement() {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {getTotalActiveAlertsCount()} Alerts Active
+                {performanceLevels[modelPerformance]?.label || 'Loading...'}
               </Badge>
               {collapsedSections.modelPerformance ? (
                 <ChevronDown className="w-5 h-5 text-muted-foreground" />
