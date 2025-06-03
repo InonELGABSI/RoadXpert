@@ -24,6 +24,9 @@ export const LocationProvider = ({ children }) => {
   const lastUpdateRef = useRef(0);
   const speedHistoryRef = useRef([]);
   const pendingSpeedUpdateRef = useRef(null);
+  const isTabActiveRef = useRef(true); // Track tab visibility
+  const gpsTimeoutRef = useRef(null); // Track GPS initialization timeout
+  const isInitializingGpsRef = useRef(false); // Prevent multiple simultaneous GPS init
   const UPDATE_INTERVAL = 1000; // Faster updates (1 second) for better accuracy
   const SPEED_THRESHOLD = 5; // km/h threshold to consider "moving"
   const SPEED_HISTORY_SIZE = 8; // More readings for better smoothing
@@ -47,25 +50,6 @@ export const LocationProvider = ({ children }) => {
     // Log GPS availability and potential issues
     if ('geolocation' in navigator) {
       console.log('✅ GPS API available');
-      
-      // Request location permission if tracking should be enabled
-      if (shouldEnableTracking) {
-        navigator.geolocation.getCurrentPosition(
-          () => {
-            console.log('✅ Location permission granted');
-            startLocationTracking();
-          },
-          (error) => {
-            console.log('❌ Location permission denied or error:', error);
-            handlePositionError(error);
-          },
-          { 
-            enableHighAccuracy: true,
-            timeout: 10000, // 10 second timeout
-            maximumAge: 0
-          }
-        );
-      }
       
       // Detect potential incognito mode or restrictive settings
       const detectIncognito = async () => {
@@ -370,15 +354,78 @@ export const LocationProvider = ({ children }) => {
     }
   }, [detectIncognitoMode]);
 
+  // Page Visibility API handler
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      const isVisible = !document.hidden;
+      isTabActiveRef.current = isVisible;
+      
+      console.log(`👁️ Tab visibility changed: ${isVisible ? 'visible' : 'hidden'}`);
+      
+      if (isMovementTrackingEnabled) {
+        if (isVisible) {
+          // Tab became visible - restart GPS tracking after a short delay
+          console.log('🔄 Tab became active, restarting GPS tracking...');
+          setTimeout(() => {
+            if (isTabActiveRef.current && isMovementTrackingEnabled) {
+              startLocationTracking();
+            }
+          }, 1000); // 1 second delay to allow browser to fully activate
+        } else {
+          // Tab became hidden - pause GPS tracking to save battery
+          console.log('⏸️ Tab became inactive, pausing GPS tracking...');
+          if (watchIdRef.current) {
+            navigator.geolocation.clearWatch(watchIdRef.current);
+            watchIdRef.current = null;
+          }
+        }
+      }
+    };
+
+    // Add visibility change listener
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Set initial state
+    isTabActiveRef.current = !document.hidden;
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isMovementTrackingEnabled]);
+
   // Start location tracking with optimized settings
   const startLocationTracking = useCallback(() => {
+    // Prevent multiple simultaneous GPS initialization attempts
+    if (isInitializingGpsRef.current) {
+      console.log('📍 GPS initialization already in progress, skipping...');
+      return;
+    }
+
+    // Don't start tracking if tab is not active
+    if (!isTabActiveRef.current) {
+      console.log('⏸️ Tab not active, skipping GPS start');
+      return;
+    }
+
     if (!('geolocation' in navigator)) {
       setLocationError('Geolocation not supported');
       return;
     }
 
+    // Set initialization flag
+    isInitializingGpsRef.current = true;
+    console.log('📍 Starting GPS initialization...');
+
     if (watchIdRef.current) {
+      console.log('🔄 Clearing existing GPS watch...');
       navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+
+    // Clear any existing GPS timeout
+    if (gpsTimeoutRef.current) {
+      clearTimeout(gpsTimeoutRef.current);
+      gpsTimeoutRef.current = null;
     }
 
     console.log('📍 Starting GPS tracking with high accuracy...');
@@ -397,14 +444,67 @@ export const LocationProvider = ({ children }) => {
       speedIndicatorElement.style.animation = 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite';
     }
 
-    // Function to retry GPS initialization
-    const retryGPS = (retryCount = 0, maxRetries = 3) => {
+    // Set a maximum timeout for GPS initialization (15 seconds - reduced from 30)
+    gpsTimeoutRef.current = setTimeout(() => {
+      console.error('📍 GPS initialization timeout after 15 seconds');
+      
+      // Clear initialization flag
+      isInitializingGpsRef.current = false;
+      
+      // Clear watch if still running
+      if (watchIdRef.current) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      
+      // Update UI to show timeout
+      const speedValueElement = document.getElementById('speed-value');
+      const speedIndicatorElement = document.getElementById('speed-indicator');
+      const speedChip = document.getElementById('speed-chip');
+      
+      if (speedValueElement && speedIndicatorElement && speedChip) {
+        speedChip.style.display = 'flex';
+        speedValueElement.textContent = 'GPS Timeout';
+        speedValueElement.style.color = '#ef4444';
+        speedIndicatorElement.style.backgroundColor = '#ef4444';
+        speedIndicatorElement.style.animation = 'none';
+      }
+      
+      setLocationError('GPS initialization timed out. Please check your location settings and try again.');
+      gpsTimeoutRef.current = null;
+    }, 15000); // Reduced timeout to 15 seconds
+
+    // Function to retry GPS initialization - reduced retries and better handling
+    const retryGPS = (retryCount = 0, maxRetries = 1) => { // Reduced from 3 to 1 retry
+      // Don't retry if tab is not active or if we're no longer initializing
+      if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
+        console.log('⏸️ Tab not active or GPS init cancelled, aborting GPS retry');
+        isInitializingGpsRef.current = false;
+        return;
+      }
+
       console.log(`📍 Attempting GPS initialization (attempt ${retryCount + 1}/${maxRetries + 1})`);
       
-      const timeoutDuration = 10000; // 10 seconds timeout for initial position
+      const timeoutDuration = 8000; // Reduced to 8 seconds for faster response
       
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          // Check if tab is still active and we're still initializing
+          if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
+            console.log('⏸️ Tab became inactive or GPS init cancelled during GPS init, aborting');
+            isInitializingGpsRef.current = false;
+            return;
+          }
+
+          // Clear the GPS timeout since we got a successful response
+          if (gpsTimeoutRef.current) {
+            clearTimeout(gpsTimeoutRef.current);
+            gpsTimeoutRef.current = null;
+          }
+
+          // Clear initialization flag - GPS is now successfully started
+          isInitializingGpsRef.current = false;
+
           // Initial position received, start watching
           console.log('📍 Initial GPS position received:', position);
           
@@ -413,12 +513,20 @@ export const LocationProvider = ({ children }) => {
           
           // Start watching position
           watchIdRef.current = navigator.geolocation.watchPosition(
-            handlePositionUpdate,
-            handlePositionError,
+            (pos) => {
+              // Only process updates if tab is active
+              if (isTabActiveRef.current) {
+                handlePositionUpdate(pos);
+              }
+            },
+            (error) => {
+              console.error('📍 Watch position error:', error);
+              handlePositionError(error);
+            },
             {
               enableHighAccuracy: true,
-              timeout: 30000,
-              maximumAge: 0,
+              timeout: 15000, // Longer timeout for watch position
+              maximumAge: 10000, // Allow older readings for watch position
               distanceFilter: 5
             }
           );
@@ -426,34 +534,45 @@ export const LocationProvider = ({ children }) => {
           console.log('📍 GPS watch started with ID:', watchIdRef.current);
         },
         (error) => {
+          console.error('📍 Initial GPS position error:', error);
+          
+          // Don't retry if tab is not active or we're no longer initializing
+          if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
+            console.log('⏸️ Tab not active or GPS init cancelled, not retrying GPS error');
+            isInitializingGpsRef.current = false;
+            return;
+          }
+
           // If timeout and we haven't exceeded max retries, try again
           if (error.code === 3 && retryCount < maxRetries) {
             console.log(`📍 GPS timeout, retrying... (${retryCount + 1}/${maxRetries})`);
-            setTimeout(() => retryGPS(retryCount + 1, maxRetries), 1000);
+            setTimeout(() => {
+              if (isTabActiveRef.current && isInitializingGpsRef.current) { // Check if still active before retrying
+                retryGPS(retryCount + 1, maxRetries);
+              } else {
+                isInitializingGpsRef.current = false;
+              }
+            }, 2000); // 2 second delay between retries
           } else {
             // Handle error and update UI
-            handlePositionError(error);
+            console.error('📍 Final GPS error, stopping retries:', error);
             
-            // Update speed chip to show error
-            const speedValueElement = document.getElementById('speed-value');
-            const speedIndicatorElement = document.getElementById('speed-indicator');
-            const speedChip = document.getElementById('speed-chip');
+            // Clear initialization flag
+            isInitializingGpsRef.current = false;
             
-            if (speedValueElement && speedIndicatorElement && speedChip) {
-              speedChip.style.display = 'flex';
-              speedValueElement.textContent = error.code === 1 ? 'Access Denied' : 'GPS Error';
-              speedValueElement.style.color = '#ef4444';
-              speedIndicatorElement.style.backgroundColor = '#ef4444';
-              speedIndicatorElement.style.animation = 'none';
+            // Clear the GPS timeout since we're handling the error
+            if (gpsTimeoutRef.current) {
+              clearTimeout(gpsTimeoutRef.current);
+              gpsTimeoutRef.current = null;
             }
             
-            console.error('📍 Failed to get GPS position:', error);
+            handlePositionError(error);
           }
         },
         {
           enableHighAccuracy: true,
           timeout: timeoutDuration,
-          maximumAge: 0
+          maximumAge: 0 // Force fresh reading for initial position
         }
       );
     };
@@ -465,10 +584,21 @@ export const LocationProvider = ({ children }) => {
 
   // Stop location tracking
   const stopLocationTracking = useCallback(() => {
+    console.log('📍 Stopping GPS tracking...');
+    
+    // Clear initialization flag
+    isInitializingGpsRef.current = false;
+    
     if (watchIdRef.current) {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
       console.log('📍 GPS tracking stopped');
+    }
+    
+    // Clear GPS timeout
+    if (gpsTimeoutRef.current) {
+      clearTimeout(gpsTimeoutRef.current);
+      gpsTimeoutRef.current = null;
     }
     
     // Clear any pending speed chip retries
@@ -502,7 +632,7 @@ export const LocationProvider = ({ children }) => {
     }
     
     console.log(`📍 Location tracking ${enabled ? 'enabled' : 'disabled'}`);
-  }, [startLocationTracking, stopLocationTracking]);
+  }, []);
 
   // Toggle movement tracking
   const toggleMovementTracking = useCallback((enabled) => {
@@ -516,21 +646,27 @@ export const LocationProvider = ({ children }) => {
     }
     
     console.log(`🚗 Movement tracking ${enabled ? 'enabled' : 'disabled'}`);
-  }, [startLocationTracking, stopLocationTracking]);
+  }, []);
 
   // Effect to manage location tracking based on settings
   useEffect(() => {
-    if (isMovementTrackingEnabled) {
-      startLocationTracking();
-    } else {
-      stopLocationTracking();
-    }
+    // Debounce the GPS start/stop to prevent rapid successive calls during navigation
+    const timeoutId = setTimeout(() => {
+      if (isMovementTrackingEnabled) {
+        console.log('🚗 Movement tracking enabled, starting GPS...');
+        startLocationTracking();
+      } else {
+        console.log('🚗 Movement tracking disabled, stopping GPS...');
+        stopLocationTracking();
+      }
+    }, 100); // 100ms debounce
 
     // Cleanup on unmount
     return () => {
-      stopLocationTracking();
+      clearTimeout(timeoutId);
+      // Don't call stopLocationTracking here as it might interfere with navigation
     };
-  }, [isMovementTrackingEnabled, startLocationTracking, stopLocationTracking]);
+  }, [isMovementTrackingEnabled]);
 
   // Get user on move status (used by alerts)
   const getUserOnMove = useCallback(() => {
