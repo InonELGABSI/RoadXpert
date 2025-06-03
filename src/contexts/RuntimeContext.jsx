@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import * as tf from '@tensorflow/tfjs';
 import '@tensorflow/tfjs-backend-webgl';
 import '@tensorflow/tfjs-backend-wasm';
@@ -30,110 +30,157 @@ export const useRuntime = () => {
 };
 
 export const RuntimeProvider = ({ children }) => {
-  const [runtime, setRuntime] = useState('wasm'); // Back to WebAssembly as default now that we fixed the config
+  const [runtime, setRuntime] = useState(null);
   const [isChangingBackend, setIsChangingBackend] = useState(false);
+  
+  // Refs to track switching state and prevent rapid switches
+  const switchingTimeoutRef = useRef(null);
+  const lastSwitchTimeRef = useRef(0);
+  const isMountedRef = useRef(true);
 
-  const logRuntimeStatus = () => {
-    const currentBackend = tf.getBackend();
-    const runtimeType = runtime === 'webgl' ? 'GPU (WebGL)' : 'CPU (WebAssembly)';
-    console.log(`🎯 Runtime: ${runtimeType} | Backend: ${currentBackend}`);
-  };
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      // Clear any pending switches
+      if (switchingTimeoutRef.current) {
+        clearTimeout(switchingTimeoutRef.current);
+      }
+    };
+  }, []);
 
-  const switchRuntime = async (newRuntime) => {
-    if (newRuntime === runtime) {
+  const switchRuntime = async (targetRuntime) => {
+    const now = Date.now();
+    const timeSinceLastSwitch = now - lastSwitchTimeRef.current;
+    
+    // Prevent rapid switches (minimum 1 second between switches)
+    if (timeSinceLastSwitch < 1000) {
+      console.log(`⏸️ Runtime switch throttled (${timeSinceLastSwitch}ms since last switch)`);
       return;
     }
-    
-    console.log(`🔄 Runtime: ${runtime} → ${newRuntime}`);
-    
-    // Stop all active detection loops before switching
-    stopAllDetection();
-    
+
+    if (isChangingBackend) {
+      console.log('⏸️ Backend switch already in progress');
+      return;
+    }
+
+    if (runtime === targetRuntime) {
+      console.log(`✅ Already using ${targetRuntime} runtime`);
+      return;
+    }
+
     setIsChangingBackend(true);
+    lastSwitchTimeRef.current = now;
     
+    // Clear any pending switch timeout
+    if (switchingTimeoutRef.current) {
+      clearTimeout(switchingTimeoutRef.current);
+    }
+
     try {
-      // Special handling for WASM backend
-      if (newRuntime === 'wasm') {
-        try {
-          const wasmBackend = await import('@tensorflow/tfjs-backend-wasm');
-          const wasmBasePath = window.location.origin + '/node_modules/@tensorflow/tfjs-backend-wasm/dist/';
-          wasmBackend.setWasmPaths({
-            'tfjs-backend-wasm.wasm': wasmBasePath + 'tfjs-backend-wasm.wasm',
-            'tfjs-backend-wasm-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-simd.wasm',  
-            'tfjs-backend-wasm-threaded-simd.wasm': wasmBasePath + 'tfjs-backend-wasm-threaded-simd.wasm'
-          });
-        } catch (importError) {
-          console.warn('⚠️ WASM configuration failed:', importError);
-        }
-      }
+      console.group(`🔄 Runtime Switch: ${runtime || 'unknown'} → ${targetRuntime}`);
       
-      await tf.setBackend(newRuntime);
-      await tf.ready();
-      
-      // Reset detection ID counter for clean slate
+      // Stop all detection before switching
+      console.log('🛑 Stopping all detection processes...');
+      stopAllDetection();
       resetDetectionId();
       
-      setRuntime(newRuntime);
+      // Force garbage collection before switch
+      console.log('🧹 Forcing garbage collection...');
+      if (window.gc) {
+        window.gc();
+      }
       
-      const runtimeLabel = newRuntime === 'webgl' ? 'GPU (WebGL)' : 
-                          newRuntime === 'wasm' ? 'CPU (WebAssembly)' : 
-                          newRuntime === 'cpu' ? 'CPU (Basic)' :
-                          newRuntime.toUpperCase();
-      console.log(`✅ Runtime switched to: ${runtimeLabel}`);
+      // Dispose all tensors before backend switch
+      const memoryBefore = tf.memory();
+      console.log('📊 Memory before switch:', memoryBefore);
       
-    } catch (error) {
-      console.error(`❌ Runtime switch failed:`, error);
-      
-      // Enhanced fallback logic
-      if (newRuntime === 'wasm') {
+      if (memoryBefore.numTensors > 0) {
+        console.log(`🧹 Disposing ${memoryBefore.numTensors} tensors before backend switch`);
         try {
-          await tf.setBackend('webgl');
-          await tf.ready();
-          resetDetectionId();
-          setRuntime('webgl');
-          console.log('✅ Fallback to WebGL');
-        } catch (fallbackError) {
-          try {
-            await tf.setBackend('cpu');
-            await tf.ready();
-            resetDetectionId();
-            setRuntime('cpu');
-            console.log('✅ Fallback to CPU');
-          } catch (cpuError) {
-            console.error('❌ All backends failed');
-          }
-        }
-      } else {
-        try {
-          await tf.setBackend(runtime);
-          await tf.ready();
-        } catch (stayError) {
-          console.error('❌ Failed to maintain current backend');
+          tf.disposeVariables();
+        } catch (error) {
+          console.warn('Warning during tensor disposal:', error);
         }
       }
+
+      console.log(`⚙️ Setting backend to: ${targetRuntime}`);
+      await tf.setBackend(targetRuntime);
+      
+      console.log('⏳ Waiting for backend to be ready...');
+      await tf.ready();
+      
+      const actualBackend = tf.getBackend();
+      console.log(`✅ Backend successfully switched to: ${actualBackend}`);
+      
+      // Verify the switch was successful
+      if (actualBackend !== targetRuntime) {
+        console.warn(`⚠️ Backend mismatch! Requested: ${targetRuntime}, Actual: ${actualBackend}`);
+      }
+      
+      const memoryAfter = tf.memory();
+      console.log('📊 Memory after switch:', memoryAfter);
+      console.groupEnd();
+      
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setRuntime(actualBackend);
+      }
+      
+    } catch (error) {
+      console.group(`❌ Runtime Switch Failed`);
+      console.error(`Target: ${targetRuntime}`);
+      console.error(`Current: ${tf.getBackend()}`);
+      console.error(`Error:`, error);
+      console.groupEnd();
+      
+      // Try to recover by setting runtime to current backend
+      if (isMountedRef.current) {
+        setRuntime(tf.getBackend());
+      }
     } finally {
-      setIsChangingBackend(false);
+      // Use a timeout to prevent rapid state changes
+      switchingTimeoutRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          setIsChangingBackend(false);
+        }
+      }, 500); // 500ms delay to ensure stability
     }
   };
 
   const getCurrentBackend = () => {
-    return tf.getBackend();
+    try {
+      return tf.getBackend();
+    } catch (error) {
+      console.warn('Error getting current backend:', error);
+      return 'unknown';
+    }
   };
 
   const getRuntimeLabel = (runtime) => {
     switch (runtime) {
       case 'webgl':
-        return 'GPU (WebGL)';
+        return 'WebGL (GPU)';
       case 'wasm':
-        return 'CPU (WebAssembly)';
+        return 'WebAssembly (CPU)';
       case 'cpu':
-        return 'CPU (Basic)';
+        return 'CPU (Fallback)';
       default:
-        return runtime;
+        return runtime || 'Loading...';
     }
   };
 
-  // Initialize the backend on mount
+  const logRuntimeStatus = () => {
+    console.group('🎯 Runtime Status');
+    console.log(`Context Runtime: ${runtime}`);
+    console.log(`Actual Backend: ${getCurrentBackend()}`);
+    console.log(`Backend Changing: ${isChangingBackend}`);
+    console.log(`TensorFlow.js Version: ${tf.version.tfjs}`);
+    console.log(`Memory:`, tf.memory());
+    console.groupEnd();
+  };
+
+  // Initialize backend on mount
   useEffect(() => {
     const initializeBackend = async () => {
       try {
@@ -148,21 +195,27 @@ export const RuntimeProvider = ({ children }) => {
         
         await tf.setBackend('wasm');
         await tf.ready();
-        setRuntime('wasm');
+        if (isMountedRef.current) {
+          setRuntime('wasm');
+        }
         console.log('✅ Runtime initialized: WebAssembly');
       } catch (wasmError) {
         try {
           // Fallback to WebGL
           await tf.setBackend('webgl');
           await tf.ready();
-          setRuntime('webgl');
+          if (isMountedRef.current) {
+            setRuntime('webgl');
+          }
           console.log('✅ Runtime initialized: WebGL (fallback)');
         } catch (webglError) {
           try {
             // Final fallback to CPU
             await tf.setBackend('cpu');
             await tf.ready();
-            setRuntime('cpu');
+            if (isMountedRef.current) {
+              setRuntime('cpu');
+            }
             console.log('✅ Runtime initialized: CPU (final fallback)');
           } catch (cpuError) {
             console.error('❌ Runtime initialization failed');
@@ -230,76 +283,43 @@ export const RuntimeProvider = ({ children }) => {
     };
 
     // Global function to debug detection loops
-    window.debugDetection = () => {
-      console.group('🔍 Detection Debug Info');
-      console.log(`⚙️ Current Backend: ${getCurrentBackend()}`);
-      console.log(`🎯 Expected Runtime: ${runtime}`);
-      console.log(`🔄 Is Changing Backend: ${isChangingBackend}`);
-      console.log(`📊 Memory:`, tf.memory());
-      
-      // Check for video elements on the page
-      const videos = document.querySelectorAll('video');
-      console.log(`📹 Video elements found: ${videos.length}`);
-      videos.forEach((video, index) => {
-        const isPlaying = !video.paused && !video.ended;
-        const source = video.src ? video.src.split('/').pop() : 'camera/webcam';
-        console.log(`  Video ${index + 1}: ${source} - Playing: ${isPlaying}`);
-      });
-      
-      console.groupEnd();
+    window.stopAllDetection = () => {
+      console.log('🛑 Manually stopping all detection');
+      stopAllDetection();
     };
 
-    // Global function to verify runtime switch worked
-    window.verifyRuntimeSwitch = () => {
-      const expectedRuntime = runtime;
-      const actualBackend = getCurrentBackend();
-      const match = expectedRuntime === actualBackend;
-      
-      console.group('🔍 Runtime Switch Verification');
-      console.log(`🎯 Expected Runtime: ${getRuntimeLabel(expectedRuntime)}`);
-      console.log(`⚙️ Actual Backend: ${actualBackend}`);
-      console.log(`✅ Match: ${match ? '✅ YES' : '❌ NO'}`);
-      
-      if (!match) {
-        console.warn('⚠️ Runtime mismatch detected! Try switching again.');
-      } else {
-        console.log('🎉 Runtime switch successful!');
+    // Global function to force cleanup
+    window.forceCleanup = () => {
+      console.log('🧹 Forcing tensor cleanup');
+      try {
+        const before = tf.memory();
+        tf.disposeVariables();
+        const after = tf.memory();
+        console.log(`Cleaned ${before.numTensors - after.numTensors} tensors`);
+        console.log('Memory before:', before);
+        console.log('Memory after:', after);
+      } catch (error) {
+        console.error('Error during forced cleanup:', error);
       }
-      
-      console.log(`📊 Memory:`, tf.memory());
-      console.groupEnd();
-      
-      return { expectedRuntime, actualBackend, match };
     };
 
-    // Global function to start periodic runtime monitoring
-    window.startRuntimeMonitoring = (intervalSeconds = 10) => {
-      if (intervalId) {
-        console.log('🔄 Runtime monitoring already active');
-        return;
-      }
-      
-      console.log(`📊 Starting runtime monitoring (every ${intervalSeconds}s)`);
+    // Performance monitoring (optional)
+    if (typeof window !== 'undefined' && window.location?.hostname === 'localhost') {
       intervalId = setInterval(() => {
-        console.log(`⏰ Runtime Check - ${new Date().toLocaleTimeString()}`);
-        logRuntimeStatus();
-      }, intervalSeconds * 1000);
-    };
+        const memory = tf.memory();
+        if (memory.numTensors > 100) { // Warn if too many tensors
+          console.warn(`⚠️ High tensor count: ${memory.numTensors} tensors in memory`);
+        }
+      }, 10000); // Check every 10 seconds
+    }
 
-    // Global function to stop periodic runtime monitoring
-    window.stopRuntimeMonitoring = () => {
+    // Cleanup on unmount
+    return () => {
       if (intervalId) {
         clearInterval(intervalId);
-        intervalId = null;
-        console.log('⏹️ Runtime monitoring stopped');
-      } else {
-        console.log('ℹ️ Runtime monitoring not active');
       }
-    };
-
-    // Cleanup
-    return () => {
-      if (intervalId) clearInterval(intervalId);
+      
+      // Remove global functions
       delete window.checkRuntime;
       delete window.switchToGPU;
       delete window.switchToCPU;
@@ -307,17 +327,15 @@ export const RuntimeProvider = ({ children }) => {
       delete window.setAmazingPerformance;
       delete window.setNormalPerformance;
       delete window.getPerformanceLevel;
-      delete window.verifyRuntimeSwitch;
-      delete window.debugDetection;
-      delete window.startRuntimeMonitoring;
-      delete window.stopRuntimeMonitoring;
+      delete window.stopAllDetection;
+      delete window.forceCleanup;
     };
-  }, [runtime, isChangingBackend, switchRuntime]);
+  }, [runtime, isChangingBackend]);
 
   const value = {
     runtime,
-    switchRuntime,
     isChangingBackend,
+    switchRuntime,
     getCurrentBackend,
     getRuntimeLabel,
     logRuntimeStatus

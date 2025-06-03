@@ -22,10 +22,26 @@ export default defineConfig({
         theme_color: "#ffffff",
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,onnx}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,onnx,json,bin}'],
         cleanupOutdatedCaches: true,
-        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 50 * 1024 * 1024, // Increased to 50MB for model files
         clientsClaim: true,
+        // Exclude model files from precaching to avoid cache issues during development
+        dontCacheBustURLsMatching: /\.(bin|json)$/,
+        // Allow large model files
+        runtimeCaching: [
+          {
+            urlPattern: /.*_web_model\/.*/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ml-models',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+            },
+          },
+        ],
       },
       devOptions: {
         enabled: false,

@@ -40,8 +40,14 @@ const CameraView = () => {
   const detectionActiveRef = useRef(true);
 
   useEffect(() => {
-    console.log(loading.loading);
-  }, [loading.loading]);
+    console.group('📊 CameraView Model Status Update');
+    console.log('Loading state:', loading.loading);
+    console.log('Loading progress:', (loading.progress * 100).toFixed(1) + '%');
+    console.log('Model ready:', !!model.net);
+    console.log('Model name:', model.name);
+    console.log('Model input shape:', model.inputShape);
+    console.groupEnd();
+  }, [loading.loading, loading.progress, model.net]);
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
