@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity, Car, ChevronDown, ChevronUp } from "lucide-react";
+import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity, Car, ChevronDown, ChevronUp, Rocket } from "lucide-react";
 import * as tf from '@tensorflow/tfjs';
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation } from "@/contexts/LocationContext";
@@ -122,7 +122,7 @@ export default function AlertManagement() {
       label: 'Ultimate',
       description: 'Future powerful GPU processing up to the device limits',
       details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
-      icon: Monitor,
+      icon: Rocket,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
       borderColor: 'border-purple-200',
@@ -387,7 +387,7 @@ export default function AlertManagement() {
           </p>
         </div>
         <div className="flex items-center gap-1 px-1 py-0 bg-blue-50 border-2 border-green-200 rounded-lg">
-          <Bell className="w-8 h-8 text-green-600" />
+          <Bell className="w-10 h-10 sm:w-12 sm:h-12 text-green-600" />
           <div className="flex items-center gap-1">
             <span className="text-2xl font-bold mr-1 text-green-700">
               {getTotalActiveAlertsCount()}
@@ -403,27 +403,36 @@ export default function AlertManagement() {
       {/* Model Performance Control */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('modelPerformance')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Cpu className="w-5 h-5" />
+              <Monitor className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Model Performance</CardTitle>
                 <CardDescription>
-                  Choose processing backend and performance mode
+                  Choose between different processing backends - {getRuntimeLabel(runtime)} active
                 </CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {performanceLevels[modelPerformance]?.label || 'Loading...'}
+              <Badge variant="outline" className="flex items-center gap-2 text-xs">
+                {(() => {
+                  const currentLevel = performanceLevels[modelPerformance];
+                  const IconComponent = currentLevel?.icon || Monitor;
+                  return (
+                    <>
+                      <IconComponent className={`w-4 h-4 ${currentLevel?.color || 'text-gray-600'}`} />
+                      {currentLevel?.label || 'Loading...'}
+                    </>
+                  );
+                })()}
               </Badge>
               {collapsedSections.modelPerformance ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -459,9 +468,9 @@ export default function AlertManagement() {
                             <div className="flex items-center gap-3">
                               <div className={`p-2 rounded-lg ${level.bgColor}`}>
                                 {isChanging ? (
-                                  <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                                  <Loader2 className="w-8 h-8 sm:w-7 sm:h-7 animate-spin text-blue-600" />
                                 ) : (
-                                  <IconComponent className={`w-5 h-5 ${level.color}`} />
+                                  <IconComponent className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`} />
                                 )}
                               </div>
                               <div>
@@ -598,12 +607,12 @@ export default function AlertManagement() {
       {/* Sensitivity Control */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('sensitivity')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Settings className="w-5 h-5" />
+              <Settings className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Detection Sensitivity</CardTitle>
                 <CardDescription>
@@ -616,9 +625,9 @@ export default function AlertManagement() {
                 {Math.round(sensitivity * 100)}%
               </Badge>
               {collapsedSections.sensitivity ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -727,12 +736,12 @@ export default function AlertManagement() {
       {/* Movement Tracking */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('movement')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Car className="w-5 h-5" />
+              <Car className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Movement Tracking</CardTitle>
                 <CardDescription>
@@ -745,9 +754,9 @@ export default function AlertManagement() {
                 {isMovementTrackingEnabled ? 'Enabled' : 'Disabled'}
               </Badge>
               {collapsedSections.movement ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -855,12 +864,12 @@ export default function AlertManagement() {
       {/* Focus Duration Control */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('focusDuration')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Target className="w-5 h-5" />
+              <Target className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Focus Duration</CardTitle>
                 <CardDescription>
@@ -873,9 +882,9 @@ export default function AlertManagement() {
                 {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
               </Badge>
               {collapsedSections.focusDuration ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -923,12 +932,12 @@ export default function AlertManagement() {
       {/* Alert Timeout Settings */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('alertTimeout')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Activity className="w-5 h-5" />
+              <Activity className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Alert Timeout Settings</CardTitle>
                 <CardDescription>
@@ -941,9 +950,9 @@ export default function AlertManagement() {
                 {alertTimeout}s
               </Badge>
               {collapsedSections.alertTimeout ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -992,12 +1001,12 @@ export default function AlertManagement() {
       {/* Global Region of Interest Control */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('regionOfInterest')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5" />
+              <Globe className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Region of Interest</CardTitle>
                 <CardDescription>
@@ -1010,9 +1019,9 @@ export default function AlertManagement() {
                 {getRoiEnabledCount()}/{detectionClasses.length} Enabled
               </Badge>
               {collapsedSections.regionOfInterest ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -1057,12 +1066,12 @@ export default function AlertManagement() {
       {/* Detection Classes Grid */}
       <Card>
         <CardHeader 
-          className="cursor-pointer" 
+          className="cursor-pointer p-4 sm:p-6" 
           onClick={() => toggleSection('detectionClasses')}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bell className="w-5 h-5" />
+              <Bell className="w-8 h-8 sm:w-7 sm:h-7" />
               <div>
                 <CardTitle>Detection Classes Configuration</CardTitle>
                 <CardDescription>
@@ -1075,9 +1084,9 @@ export default function AlertManagement() {
                 {getConfiguredClassesCount()}/{detectionClasses.length} Configured
               </Badge>
               {collapsedSections.detectionClasses ? (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
               )}
             </div>
           </div>
@@ -1110,9 +1119,9 @@ export default function AlertManagement() {
 
                   <CardContent className="space-y-4">
                     {/* Region of Interest Toggle */}
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
-                      <div className="flex items-center gap-2">
-                        <Globe className="w-4 h-4 text-gray-600" />
+                    <div className="flex items-center justify-between p-4 sm:p-3 rounded-lg bg-gray-50">
+                      <div className="flex items-center gap-3 sm:gap-2">
+                        <Globe className="w-7 h-7 sm:w-6 sm:h-6 text-gray-600" />
                         <Label className="text-sm font-medium">
                           Region of Interest{getRoiAreaForClass(detectionClass)}
                         </Label>
@@ -1126,7 +1135,7 @@ export default function AlertManagement() {
                     <Separator />
 
                     {/* Alert Types */}
-                    <div className="space-y-3">
+                    <div className="space-y-4 sm:space-y-3">
                       <Label className="text-sm font-medium text-gray-700">
                         Alert Types
                       </Label>
@@ -1139,16 +1148,16 @@ export default function AlertManagement() {
                         return (
                           <div
                             key={alertType.id}
-                            className="flex items-center justify-between"
+                            className="flex items-center justify-between p-2 sm:p-0 rounded-lg hover:bg-gray-50 sm:hover:bg-transparent touch-manipulation"
                           >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-4 sm:gap-3">
                               <IconComponent
-                                className={`w-4 h-4 ${
+                                className={`w-7 h-7 sm:w-6 sm:h-6 ${
                                   isActive ? "text-blue-600" : "text-gray-400"
                                 }`}
                               />
                               <div>
-                                <Label className="text-sm font-medium">
+                                <Label className="text-sm font-medium cursor-pointer">
                                   {alertType.name}
                                 </Label>
                                 <p className="text-xs text-muted-foreground">

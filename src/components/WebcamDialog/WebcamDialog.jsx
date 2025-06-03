@@ -121,37 +121,91 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
 
   // Create FPS chip that doesn't cause re-renders
   useEffect(() => {
+    // Add custom CSS animations for the chips
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes chip-pulse {
+        0%, 100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.15);
+        }
+      }
+      
+      @keyframes chip-glow {
+        0%, 100% {
+          filter: brightness(1) drop-shadow(0 0 8px rgba(255, 255, 255, 0.2));
+        }
+        50% {
+          filter: brightness(1.1) drop-shadow(0 0 12px rgba(255, 255, 255, 0.3));
+        }
+      }
+      
+      .chip-enter {
+        animation: chip-slide-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      }
+      
+      @keyframes chip-slide-in {
+        from {
+          opacity: 0;
+          transform: translateX(-100%) scale(0.8);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0) scale(1);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+
     // Create FPS chip element directly in DOM
     const fpsChip = document.createElement('div');
     fpsChip.id = 'fps-chip';
     fpsChip.style.cssText = `
       position: fixed;
-      bottom: 16px;
-      left: 16px;
+      bottom: 20px;
+      left: 20px;
       z-index: 10000;
       pointer-events: none;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(4px);
-      border-radius: 9999px;
-      padding: 4px 12px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
+      backdrop-filter: blur(16px) saturate(180%);
+      border-radius: 16px;
+      padding: 8px 16px;
       color: white;
-      font-size: 12px;
-      font-family: monospace;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 13px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.3),
+        0 1px 0 rgba(255, 255, 255, 0.1) inset,
+        0 -1px 0 rgba(0, 0, 0, 0.2) inset;
       display: none;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      transform: translateY(0);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 80px;
     `;
     
     fpsChip.innerHTML = `
       <div style="
-        width: 6px;
-        height: 6px;
-        background-color: #4ade80;
+        width: 8px;
+        height: 8px;
+        background: linear-gradient(45deg, #10b981, #6ee7b7);
         border-radius: 50%;
-        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        animation: chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
       "></div>
-      <span id="fps-value" style="font-weight: bold; color: #4ade80;">0 FPS</span>
+      <span id="fps-value" style="
+        font-weight: 600; 
+        color: #f8fafc;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        letter-spacing: 0.5px;
+      ">0 FPS</span>
     `;
     
     document.body.appendChild(fpsChip);
@@ -161,38 +215,53 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     speedChip.id = 'speed-chip';
     speedChip.style.cssText = `
       position: fixed;
-      bottom: 60px;
-      left: 16px;
+      bottom: 75px;
+      left: 20px;
       z-index: 10000;
       pointer-events: none;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(4px);
-      border-radius: 9999px;
-      padding: 4px 12px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
+      backdrop-filter: blur(16px) saturate(180%);
+      border-radius: 16px;
+      padding: 8px 16px;
       color: white;
-      font-size: 12px;
-      font-family: monospace;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 13px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.3),
+        0 1px 0 rgba(255, 255, 255, 0.1) inset,
+        0 -1px 0 rgba(0, 0, 0, 0.2) inset;
       display: none;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      transform: translateY(0);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 95px;
     `;
     
     speedChip.innerHTML = `
       <div id="speed-indicator" style="
-        width: 6px;
-        height: 6px;
-        background-color: #facc15;
+        width: 8px;
+        height: 8px;
+        background: linear-gradient(45deg, #f59e0b, #fbbf24);
         border-radius: 50%;
-        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        animation: chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
       "></div>
-      <span id="speed-value" style="font-weight: bold; color: #facc15;">Loading...</span>
+      <span id="speed-value" style="
+        font-weight: 600; 
+        color: #f8fafc;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        letter-spacing: 0.5px;
+      ">Loading...</span>
     `;
     
     document.body.appendChild(speedChip);
     
-    // Show speed chip immediately with loading state
+    // Show speed chip immediately with loading state and entrance animation
     speedChip.style.display = 'flex';
+    speedChip.classList.add('chip-enter');
     
     // Trigger speed chip update with latest GPS data (if available)
     setTimeout(() => {
@@ -220,15 +289,34 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       if (fpsTracker.count >= 15 || (now - fpsTracker.lastUpdate) > 2000) {
         const avgFps = (fpsTracker.sum / fpsTracker.count).toFixed(1);
         const fpsValueElement = document.getElementById('fps-value');
+        const fpsIndicator = fpsChip.querySelector('div');
         
-        if (fpsValueElement) {
+        if (fpsValueElement && fpsIndicator) {
           fpsValueElement.textContent = `${avgFps} FPS`;
-          // Update color based on FPS
-          const color = parseFloat(avgFps) >= 20 ? '#4ade80' :
-                       parseFloat(avgFps) >= 10 ? '#facc15' : '#ef4444';
-          fpsValueElement.style.color = color;
+          
+          // Update color and gradient based on FPS with modern styling
+          if (parseFloat(avgFps) >= 20) {
+            // Excellent - Green gradient
+            fpsValueElement.style.color = '#ecfdf5';
+            fpsIndicator.style.background = 'linear-gradient(45deg, #10b981, #6ee7b7)';
+            fpsIndicator.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.6)';
+          } else if (parseFloat(avgFps) >= 10) {
+            // Good - Amber gradient
+            fpsValueElement.style.color = '#fffbeb';
+            fpsIndicator.style.background = 'linear-gradient(45deg, #f59e0b, #fbbf24)';
+            fpsIndicator.style.boxShadow = '0 0 12px rgba(245, 158, 11, 0.6)';
+          } else {
+            // Poor - Red gradient
+            fpsValueElement.style.color = '#fef2f2';
+            fpsIndicator.style.background = 'linear-gradient(45deg, #ef4444, #f87171)';
+            fpsIndicator.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.6)';
+          }
         }
         
+        // Add entrance animation if chip was hidden
+        if (fpsChip.style.display === 'none') {
+          fpsChip.classList.add('chip-enter');
+        }
         fpsChip.style.display = 'flex';
         
         // Reset tracker
@@ -244,15 +332,26 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       if (speedValueElement && speedIndicatorElement) {
         speedValueElement.textContent = `${speed.toFixed(1)} km/h`;
         
-        // Update color and animation based on movement
-        const color = isMoving ? '#4ade80' : '#ef4444';
-        const pulseAnimation = isMoving ? 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' : 'none';
-        
-        speedValueElement.style.color = color;
-        speedIndicatorElement.style.backgroundColor = color;
-        speedIndicatorElement.style.animation = pulseAnimation;
+        // Update color and animation based on movement with modern styling
+        if (isMoving) {
+          // Moving - Green gradient
+          speedValueElement.style.color = '#ecfdf5';
+          speedIndicatorElement.style.background = 'linear-gradient(45deg, #10b981, #6ee7b7)';
+          speedIndicatorElement.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.6)';
+          speedIndicatorElement.style.animation = 'chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite';
+        } else {
+          // Not moving - Red gradient
+          speedValueElement.style.color = '#fef2f2';
+          speedIndicatorElement.style.background = 'linear-gradient(45deg, #ef4444, #f87171)';
+          speedIndicatorElement.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.6)';
+          speedIndicatorElement.style.animation = 'none';
+        }
       }
       
+      // Add entrance animation if chip was hidden
+      if (speedChip.style.display === 'none') {
+        speedChip.classList.add('chip-enter');
+      }
       speedChip.style.display = 'flex';
     };
     
@@ -274,6 +373,10 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }
       if (document.getElementById('speed-chip')) {
         document.body.removeChild(speedChip);
+      }
+      // Remove custom styles
+      if (style && style.parentNode) {
+        document.head.removeChild(style);
       }
       delete window.updateVideoFps;
       delete window.hideVideoFps;
