@@ -1,14 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
+import { AuroraBackground } from "@/components/ui/aurora-background";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { Button } from "@/components/ui/button";
 import { SelectModel } from "@/components/ui/combobox";
-import { detect, detectVideo } from "@/utils/detect";
-import useLoadModel from "@/hooks/useLoadModel";
-import { useNavigate } from "react-router";
-import WelcomePopup from "@/components/WelcomePopup/WelcomePopup";
-import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
-import { AuroraBackground } from "@/components/ui/aurora-background";
 import { useAlerts } from "@/hooks/useAlerts.js";
+import useLoadModel from "@/hooks/useLoadModel";
+import { detect, detectVideo } from "@/utils/detect";
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
@@ -47,7 +46,6 @@ const Home = () => {
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
-      <WelcomePopup />
       {loading.loading ? (
         <AuroraBackground>
           <div className="flex items-center justify-center h-full">

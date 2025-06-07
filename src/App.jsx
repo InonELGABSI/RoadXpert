@@ -9,7 +9,6 @@ function App() {
       <AlertsProvider>
         <Router />
         <PWABadge />
-        {/* <WelcomePopup /> */}
       </AlertsProvider>
     </>
   );

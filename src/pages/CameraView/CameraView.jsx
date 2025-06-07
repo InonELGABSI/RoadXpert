@@ -1,10 +1,8 @@
 import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import WebcamDialog from "@/components/WebcamDialog/WebcamDialog";
-import WelcomePopup from "@/components/WelcomePopup/WelcomePopup";
-import useLoadModel from "@/hooks/useLoadModel";
-import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
+import useLoadModel from "@/hooks/useLoadModel";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
@@ -43,7 +41,6 @@ const CameraView = () => {
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
-      <WelcomePopup />
       {loading.loading ? (
         <AuroraBackground>
           <div className="flex items-center justify-center h-full">
