@@ -3,14 +3,15 @@ import { AuroraBackground } from "@/components/ui/aurora-background";
 import ButtonHandler from "@/components/ui/btn-handler";
 import { Button } from "@/components/ui/button";
 import { SelectModel } from "@/components/ui/combobox";
-import { useAlerts } from "@/hooks/useAlerts.js";
-import useLoadModel from "@/hooks/useLoadModel";
+import RuntimeSelector from "@/components/ui/RuntimeSelector";
 import { detect, detectVideo } from "@/utils/detect";
-import { useEffect, useRef } from "react";
+import useLoadModel from "@/hooks/useLoadModel";
+import { useRuntime } from "@/contexts/RuntimeContext";
 import { useNavigate } from "react-router";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
+  const { runtime } = useRuntime(); // Get runtime context
   const navigate = useNavigate();
 
   // Get alert functions from context
@@ -32,6 +33,33 @@ const Home = () => {
     getUserOnMove
   };
 
+  // Mobile detection for FPS limiting
+  const isTouchDevice = () => {
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+  };
+
+  // Get current performance level and FPS limit
+  const getCurrentFpsLimit = () => {
+    try {
+      const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
+      
+      // Performance levels mapping (matching AlertManagement.jsx)
+      const performanceLevels = {
+        unlimited: { runtime: 'webgl', maxFps: null },
+        amazing: { runtime: 'webgl', maxFps: 15 }, // Always 15 FPS for Amazing mode
+        normal: { runtime: 'wasm', maxFps: null }
+      };
+      
+      const currentLevel = performanceLevels[savedPerformanceLevel];
+      const maxFps = currentLevel?.maxFps;
+      
+      return maxFps;
+    } catch (error) {
+      console.warn('Error getting FPS limit:', error);
+      return null;
+    }
+  };
+
   // references
   const imageRef = useRef(null);
   const videoRef = useRef(null);
@@ -40,9 +68,53 @@ const Home = () => {
   // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
   const detectionActiveRef = useRef(true);
 
+  // Function to restart detection for active videos
+  const restartActiveDetection = () => {
+    console.log('🔄 Restarting detection with new runtime/model');
+    const maxFps = getCurrentFpsLimit();
+    
+    // Check if video elements are playing and restart detection
+    if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
+      console.log('📹 Restarting video detection');
+      detectVideo(
+        videoRef.current,
+        model,
+        canvasRef.current,
+        detectionActiveRef,
+        null,
+        alertFunctions,
+        sensitivity,
+        maxFps
+      );
+    }
+    
+    if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
+      console.log('📷 Restarting camera detection');
+      detectVideo(
+        cameraRef.current,
+        model,
+        canvasRef.current,
+        detectionActiveRef,
+        null,
+        alertFunctions,
+        sensitivity,
+        maxFps
+      );
+    }
+  };
+
   useEffect(() => {
     console.log(loading.loading);
   }, [loading.loading]);
+
+  // Restart detection when model changes (due to runtime switch or model change)
+  useEffect(() => {
+    if (model.net && !loading.loading) {
+      console.log(`🎯 Model ready with runtime: ${runtime}`);
+      // Small delay to ensure model is fully loaded and ready
+      setTimeout(restartActiveDetection, 100);
+    }
+  }, [model.net, runtime, loading.loading]);
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
@@ -56,9 +128,12 @@ const Home = () => {
         </AuroraBackground>
       ) : (
         <>
-          <div className="flex flex-col items-center gap-3 my-8">
+          <div className="flex flex-col items-center gap-6 my-8">
+            <div className="flex flex-col items-center gap-3">
             <p className="text-xl">Select Model:</p>
             <SelectModel model={model} setModelName={setModelName} />
+            </div>
+            <RuntimeSelector />
           </div>
           <div className="content">
             {/* Upload Image Canvas */}
@@ -80,7 +155,8 @@ const Home = () => {
                 pointerEvents: "none",
               }}
               ref={videoRef}
-              onPlay={() =>
+              onPlay={() => {
+                const maxFps = getCurrentFpsLimit();
                 detectVideo(
                   videoRef.current,
                   model,
@@ -88,9 +164,10 @@ const Home = () => {
                   detectionActiveRef,
                   null,
                   alertFunctions,
-                  sensitivity
-                )
-              }
+                  sensitivity,
+                  maxFps
+                );
+              }}
             />
             {/* Camera Canvas */}
             <video
@@ -105,7 +182,8 @@ const Home = () => {
                 pointerEvents: "none",
               }}
               ref={cameraRef}
-              onPlay={() =>
+              onPlay={() => {
+                const maxFps = getCurrentFpsLimit();
                 detectVideo(
                   cameraRef.current,
                   model, 
@@ -113,9 +191,10 @@ const Home = () => {
                   detectionActiveRef,
                   null,
                   alertFunctions,
-                  sensitivity
-                )
-              }
+                  sensitivity,
+                  maxFps
+                );
+              }}
             />
             <canvas
               ref={canvasRef}

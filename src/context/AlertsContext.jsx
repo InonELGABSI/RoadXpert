@@ -1,5 +1,6 @@
 import React, { createContext, useState, useCallback, useEffect } from "react";
-import { setFocusDuration as updateTimeoutManagerFocusDuration } from "@/alerts/timeoutManager";
+import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
+import { useLocation } from "@/contexts/LocationContext";
 
 // Detection classes data
 export const detectionClasses = [
@@ -66,7 +67,39 @@ const AlertsContext = createContext();
 
 export { AlertsContext }; // Export the context itself
 
+// LocalStorage utility functions
+const STORAGE_KEYS = {
+  ALERTS: 'alertsConfig',
+  ROI: 'regionOfInterest', 
+  ROI_VISIBILITY: 'roiVisibility',
+  SENSITIVITY: 'alertsSensitivity',
+  FOCUS_DURATION: 'alertsFocusDuration',
+  USER_ON_MOVE: 'alertsUserOnMove',
+  ALERT_TIMEOUT: 'alertTimeout' // Unified timeout for all alert types
+};
+
+const saveToStorage = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`Error saving ${key} to localStorage:`, error);
+  }
+};
+
+const loadFromStorage = (key, defaultValue) => {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : defaultValue;
+  } catch (error) {
+    console.error(`Error loading ${key} from localStorage:`, error);
+    return defaultValue;
+  }
+};
+
 export const AlertsProvider = ({ children }) => {
+  // Get location context for movement tracking
+  const { getUserOnMove: getLocationUserOnMove } = useLocation();
+
   // Initialize with defaults based on the original userState.js behavior
   const getInitialAlerts = () => {
     const initialAlerts = {};
@@ -93,20 +126,95 @@ export const AlertsProvider = ({ children }) => {
   };
 
   // Region of Interest state - default all to enabled
-  const [regionOfInterest, setRegionOfInterest] = useState(getInitialRoi);
+  const [regionOfInterest, setRegionOfInterest] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ROI, getInitialRoi())
+  );
 
   // Alert configuration state - format: { "classId-alertType": boolean }
-  const [alerts, setAlerts] = useState(getInitialAlerts);
+  const [alerts, setAlerts] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ALERTS, getInitialAlerts())
+  );
 
   // User movement state
-  const [isUserOnMove, setIsUserOnMove] = useState(true);
+  const [isUserOnMove, setIsUserOnMove] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.USER_ON_MOVE, true)
+  );
 
   // Sensitivity state - controls model confidence threshold (0.2 to 0.9)
-  const [sensitivity, setSensitivity] = useState(0.3); // Default to 30% confidence
+  const [sensitivity, setSensitivity] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.SENSITIVITY, 0.3)
+  );
 
   // Focus duration state - controls how long focus highlight stays active
   // Values: 1 = 1 second, 2 = 2 seconds, 3 = 3 seconds, 4 = always on (full time)
-  const [focusDuration, setFocusDuration] = useState(1); // Default to 1 second
+  const [focusDuration, setFocusDuration] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.FOCUS_DURATION, 1)
+  );
+
+  // ROI visibility state - controls whether ROI polygons are displayed on camera
+  const [roiVisibility, setRoiVisibility] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ROI_VISIBILITY, true)
+  );
+
+  // Alert timeout settings - controls cooldown periods for voice and focus alerts
+  const [alertTimeout, setAlertTimeout] = useState(() => 
+    loadFromStorage(STORAGE_KEYS.ALERT_TIMEOUT, 10) // Default: 10 seconds
+  );
+
+  // Auto-save to localStorage when state changes
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
+    console.log('💾 ROI settings saved to localStorage');
+  }, [regionOfInterest]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ALERTS, alerts);
+    console.log('💾 Alert settings saved to localStorage');
+  }, [alerts]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.USER_ON_MOVE, isUserOnMove);
+    console.log('💾 User movement setting saved to localStorage');
+  }, [isUserOnMove]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.SENSITIVITY, sensitivity);
+    console.log('💾 Sensitivity setting saved to localStorage');
+  }, [sensitivity]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.FOCUS_DURATION, focusDuration);
+    console.log('💾 Focus duration setting saved to localStorage');
+  }, [focusDuration]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ROI_VISIBILITY, roiVisibility);
+    console.log('💾 ROI visibility setting saved to localStorage');
+    
+    // Clear ROI rendering cache when visibility setting changes
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
+  }, [roiVisibility]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.ALERT_TIMEOUT, alertTimeout);
+    console.log('💾 Alert timeout setting saved to localStorage');
+  }, [alertTimeout]);
+
+  useEffect(() => {
+    updateTimeoutManagerFocusDuration(focusDuration);
+  }, [focusDuration]);
+
+  useEffect(() => {
+    console.log(`🔧 AlertsContext: Setting alert timeout to ${alertTimeout}s`);
+    try {
+      setGlobalAlertTimeout(alertTimeout);
+      console.log(`✅ Alert timeout manager updated successfully`);
+    } catch (error) {
+      console.error(`❌ Error calling setGlobalAlertTimeout:`, error);
+    }
+  }, [alertTimeout]);
 
   // Helper: Get class ID from Hebrew name
   const getClassIdFromHebrew = useCallback((hebrewName) => {
@@ -168,24 +276,22 @@ export const AlertsProvider = ({ children }) => {
 
   const isUserEnabledForFocus = useCallback((cls) => {
     const classId = getClassIdFromName(cls);
-    if (!classId) {
-      return defaultFocusClasses.includes(cls);
-    }
-    // Focus alerts must be explicitly enabled
-    return alerts[`${classId}-focus`] === true;
-  }, [alerts, getClassIdFromName]);
+    const alertEnabled = classId ? alerts[`${classId}-focus`] === true : defaultFocusClasses.includes(cls);
+    
+    // Focus alerts only work when user is moving (from location context)
+    return alertEnabled && getLocationUserOnMove();
+  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
 
   const isUserEnabledForVoice = useCallback((cls) => {
     const classId = getClassIdFromName(cls);
-    if (!classId) {
-      return defaultVoiceClasses.includes(cls);
-    }
-    // Voice alerts must be explicitly enabled
-    return alerts[`${classId}-voice`] === true;
-  }, [alerts, getClassIdFromName]);
+    const alertEnabled = classId ? alerts[`${classId}-voice`] === true : defaultVoiceClasses.includes(cls);
+    
+    // Voice alerts only work when user is moving (from location context)
+    return alertEnabled && getLocationUserOnMove();
+  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
 
-  // User movement checker
-  const getUserOnMove = useCallback(() => isUserOnMove, [isUserOnMove]);
+  // User movement checker - now uses location context
+  const getUserOnMove = useCallback(() => getLocationUserOnMove(), [getLocationUserOnMove]);
 
   // ROI management
   const handleRegionToggle = useCallback((classId) => {
@@ -193,6 +299,11 @@ export const AlertsProvider = ({ children }) => {
       ...prev,
       [classId]: !prev[classId],
     }));
+    
+    // Clear ROI rendering cache when ROI settings change
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
   }, []);
 
   const toggleAllRegions = useCallback(() => {
@@ -204,39 +315,70 @@ export const AlertsProvider = ({ children }) => {
       newState[cls.id] = !allEnabled;
     });
     setRegionOfInterest(newState);
+    
+    // Clear ROI rendering cache when ROI settings change
+    if (window.clearRoiCache) {
+      window.clearRoiCache();
+    }
   }, [regionOfInterest]);
 
   // Alert management
   const handleAlertToggle = useCallback((classId, alertType) => {
-    setAlerts((prev) => {
-      const newAlerts = {
-        ...prev,
-        [`${classId}-${alertType}`]: !prev[`${classId}-${alertType}`],
-      };
+    const alertKey = `${classId}-${alertType}`;
+    console.log(`🔔 Toggling alert: ${alertKey}`);
+    
+    setAlerts(prev => {
+      const newAlerts = { ...prev };
+      newAlerts[alertKey] = !prev[alertKey];
+      
+      // Log the change for debugging
+      console.log(`Alert ${alertKey} changed to: ${newAlerts[alertKey]}`);
+      
+      // Save to localStorage
+      saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+      
       return newAlerts;
     });
-  }, [alerts]);
+  }, []);
 
   const setBoxEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "box");
+      const alertKey = `${classId}-box`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setFocusEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "focus");
+      const alertKey = `${classId}-focus`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setVoiceEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
     if (classId) {
-      handleAlertToggle(classId, "voice");
+      const alertKey = `${classId}-voice`;
+      setAlerts(prev => {
+        const newAlerts = { ...prev };
+        newAlerts[alertKey] = enabled;
+        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+        return newAlerts;
+      });
     }
-  }, [getClassIdFromName, handleAlertToggle]);
+  }, [getClassIdFromName]);
 
   const setRoiEnabled = useCallback((label, enabled) => {
     const classId = getClassIdFromName(label);
@@ -267,10 +409,6 @@ export const AlertsProvider = ({ children }) => {
     ).length;
   }, [getActiveAlertsCount]);
 
-  useEffect(() => {
-    updateTimeoutManagerFocusDuration(focusDuration);
-  }, [focusDuration]);
-
   return (
     <AlertsContext.Provider
       value={{
@@ -289,6 +427,10 @@ export const AlertsProvider = ({ children }) => {
         setSensitivity,
         focusDuration,
         setFocusDuration,
+        roiVisibility,
+        setRoiVisibility,
+        alertTimeout,
+        setAlertTimeout,
         
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,

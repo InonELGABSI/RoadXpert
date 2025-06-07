@@ -7,7 +7,7 @@ const SettingsHeader = ({ onClose }) => {
     <div className="relative w-full">
       <Link to="/camera">
         <button
-          className="fixed p-[2px] rounded-full top-4 right-4 bg-gray-300  hover:bg-gray-200 focus:outline-none"
+          className="fixed p-[2px] rounded-full top-4 right-4 bg-gray-300 hover:bg-gray-200 focus:outline-none z-[9999]"
           onClick={onClose}
           aria-label="Close"
         >

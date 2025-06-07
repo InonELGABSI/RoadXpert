@@ -13,6 +13,7 @@ const VOICE_ONLY_TIMEOUT = 10000; // Traditional voice timeout when focus is not
 
 // Global focus duration setting (can be updated dynamically)
 let CURRENT_FOCUS_DURATION = 1; // Default: 1 second
+let CURRENT_ALERT_TIMEOUT = 10000; // Default: 10 seconds (in milliseconds)
 
 /**
  * Update the global focus duration setting
@@ -21,6 +22,24 @@ let CURRENT_FOCUS_DURATION = 1; // Default: 1 second
 export function setFocusDuration(durationInSeconds) {
   CURRENT_FOCUS_DURATION = durationInSeconds;
   console.log(`🎯 Focus duration updated to: ${durationInSeconds === 4 ? 'Always On' : `${durationInSeconds}s`}`);
+}
+
+/**
+ * Update the unified alert timeout setting (applies to both voice timeout and alert cooldown)
+ * @param {number} timeoutInSeconds - Timeout period in seconds (5, 10, 15, 20)
+ */
+export function setGlobalAlertTimeout(timeoutInSeconds) {
+  const timeoutMs = timeoutInSeconds * 1000;
+  CURRENT_ALERT_TIMEOUT = timeoutMs;
+  console.log(`⏰ Alert timeout updated to: ${timeoutInSeconds}s (applies to both voice and cooldown)`);
+}
+
+/**
+ * Get current unified alert timeout value
+ * @returns {number} Timeout in milliseconds
+ */
+export function getAlertTimeout() {
+  return CURRENT_ALERT_TIMEOUT;
 }
 
 /**
@@ -52,7 +71,7 @@ export function isOnTimeout(cls, type) {
     // Fall back to traditional voice timeout for voice-only alerts
     const key = `${type}|${cls}`;
     const last = LAST_TIME.get(key) || 0;
-    return Date.now() - last < VOICE_ONLY_TIMEOUT;
+    return Date.now() - last < getAlertTimeout();
   }
   
   const key   = `${type}|${cls}`;
@@ -177,7 +196,7 @@ function isAlertOnCooldown(cls) {
   const focusDurationMs = CURRENT_FOCUS_DURATION * 1000;
   
   // Cooldown period: focus duration + cooldown time
-  const totalCooldownTime = focusDurationMs + ALERT_COOLDOWN;
+  const totalCooldownTime = focusDurationMs + getAlertTimeout();
   const onCooldown = timeSinceActivation < totalCooldownTime;
   
   if (onCooldown && timeSinceActivation > focusDurationMs) {
@@ -203,7 +222,7 @@ function cleanExpiredAlertTimeouts() {
     if (CURRENT_FOCUS_DURATION === 4) continue;
     
     const focusDurationMs = CURRENT_FOCUS_DURATION * 1000;
-    const totalCooldownTime = focusDurationMs + ALERT_COOLDOWN;
+    const totalCooldownTime = focusDurationMs + getAlertTimeout();
     
     // If cooldown period has expired, clean the timeout
     if (timeSinceActivation >= totalCooldownTime) {
@@ -240,7 +259,8 @@ function activateAlerts(cls, alertTypes) {
   if (CURRENT_FOCUS_DURATION < 4) {
     // Schedule logging when alerts deactivate
     setTimeout(() => {
-      console.log(`🎯 ${alertTypeText} deactivated for ${cls} - starting 10s cooldown`);
+      const cooldownSeconds = Math.round(getAlertTimeout() / 1000);
+      console.log(`🎯 ${alertTypeText} deactivated for ${cls} - starting ${cooldownSeconds}s cooldown`);
     }, focusDurationMs);
     
     // Schedule cleanup after total cooldown time
@@ -254,7 +274,7 @@ function activateAlerts(cls, alertTypes) {
         const voicePlayedKey = `${cls}_${now}`;
         VOICE_PLAYED.delete(voicePlayedKey);
       }
-    }, focusDurationMs + ALERT_COOLDOWN);
+    }, focusDurationMs + getAlertTimeout());
   }
 }
 
