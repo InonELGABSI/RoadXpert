@@ -3,6 +3,7 @@ import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { useRuntime } from "@/contexts/RuntimeContext";
+import { useLocation } from "@/contexts/LocationContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
 import * as tf from "@tensorflow/tfjs";
@@ -13,6 +14,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
   const { runtime } = useRuntime(); // Get runtime context
+  const { isMovementTrackingEnabled, isUserOnMove } = useLocation(); // Get movement state
 
   // Get alert functions from context
   const {
@@ -118,6 +120,33 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }, 200);
     }
   }, [model.net, runtime, open]);
+
+  // Update movement tracking state and refresh icons when state changes
+  useEffect(() => {
+    // Update global state
+    window.movementTrackingState = {
+      enabled: isMovementTrackingEnabled,
+      isMoving: isUserOnMove
+    };
+    
+    // Refresh movement icons if speed chip exists
+    const movementAlertsElement = document.getElementById('movement-alerts');
+    const voiceIconElement = document.getElementById('voice-icon');
+    const focusIconElement = document.getElementById('focus-icon');
+    
+    if (movementAlertsElement && voiceIconElement && focusIconElement) {
+      const alertsActive = isMovementTrackingEnabled && isUserOnMove;
+      
+      // Always show movement alerts container but with opacity based on tracking state
+      movementAlertsElement.style.display = 'flex';
+      movementAlertsElement.style.opacity = isMovementTrackingEnabled ? '1' : '0.4';
+      
+      // Update icon colors: gray when disabled, red when enabled but stationary, green when enabled and moving
+      const iconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
+      voiceIconElement.style.background = iconColor;
+      focusIconElement.style.background = iconColor;
+    }
+  }, [isMovementTrackingEnabled, isUserOnMove]);
 
   // Create FPS chip that doesn't cause re-renders
   useEffect(() => {
@@ -257,6 +286,68 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       ">Loading...</span>
     `;
     
+    // Create movement alerts container dynamically
+    const movementAlerts = document.createElement('div');
+    movementAlerts.id = 'movement-alerts';
+    
+    movementAlerts.style.cssText = `
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: ${isMovementTrackingEnabled ? '1' : '0.4'};
+    `;
+    
+    // Create voice icon
+    const voiceIcon = document.createElement('div');
+    voiceIcon.id = 'voice-icon';
+    const voiceIconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
+    voiceIcon.style.cssText = `
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: ${voiceIconColor};
+      transition: all 0.3s ease;
+    `;
+    voiceIcon.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    `;
+    
+    // Create focus icon
+    const focusIcon = document.createElement('div');
+    focusIcon.id = 'focus-icon';
+    const focusIconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
+    focusIcon.style.cssText = `
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: ${focusIconColor};
+      transition: all 0.3s ease;
+    `;
+    focusIcon.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="6"></circle>
+        <circle cx="12" cy="12" r="2"></circle>
+      </svg>
+    `;
+    
+    // Append icons to movement alerts container
+    movementAlerts.appendChild(voiceIcon);
+    movementAlerts.appendChild(focusIcon);
+    
+    // Append movement alerts to speed chip
+    speedChip.appendChild(movementAlerts);
+    
     document.body.appendChild(speedChip);
     
     // Show speed chip immediately with loading state and entrance animation
@@ -328,6 +419,9 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     window.updateLocationSpeed = (speed, isMoving) => {
       const speedValueElement = document.getElementById('speed-value');
       const speedIndicatorElement = document.getElementById('speed-indicator');
+      const movementAlertsElement = document.getElementById('movement-alerts');
+      const voiceIconElement = document.getElementById('voice-icon');
+      const focusIconElement = document.getElementById('focus-icon');
       
       if (speedValueElement && speedIndicatorElement) {
         speedValueElement.textContent = `${speed.toFixed(1)} km/h`;
@@ -346,6 +440,21 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           speedIndicatorElement.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.6)';
           speedIndicatorElement.style.animation = 'none';
         }
+      }
+      
+      // Update movement alert icons using stored state
+      if (movementAlertsElement && voiceIconElement && focusIconElement) {
+        const isTrackingEnabled = window.movementTrackingState?.enabled || false;
+        const isMoving = window.movementTrackingState?.isMoving || false;
+        
+        // Always show movement alerts container but with opacity based on tracking state
+        movementAlertsElement.style.display = 'flex';
+        movementAlertsElement.style.opacity = isTrackingEnabled ? '1' : '0.4';
+        
+        // Update icon colors: gray when disabled, red when enabled but stationary, green when enabled and moving
+        const iconColor = !isTrackingEnabled ? '#6b7280' : (isMoving ? '#10b981' : '#ef4444');
+        voiceIconElement.style.background = iconColor;
+        focusIconElement.style.background = iconColor;
       }
       
       // Show speed chip if it was hidden
@@ -399,6 +508,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       delete window.updateVideoFps;
       delete window.updateLocationSpeed;
       delete window.triggerSpeedChipUpdate;
+      delete window.movementTrackingState;
       
       // Remove style
       if (style.parentNode) {
