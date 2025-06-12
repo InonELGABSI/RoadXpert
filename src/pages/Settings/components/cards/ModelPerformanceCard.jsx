@@ -1,0 +1,389 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Monitor, Loader2, ChevronDown, ChevronUp, Zap, Cpu, Rocket } from 'lucide-react';
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import * as tf from '@tensorflow/tfjs';
+import { useRuntime } from "@/contexts/RuntimeContext.jsx";
+
+export default function ModelPerformanceCard({ isCollapsed, onToggle }) {
+  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
+  const [modelPerformance, setModelPerformance] = useState('normal');
+  const [memoryInfo, setMemoryInfo] = useState(null);
+  const [backendInfo, setBackendInfo] = useState(null);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [performanceData, setPerformanceData] = useState({
+    fps: 0,
+    frame_runtime: 0,
+    inferenceTime: 0,
+    isActive: false
+  });
+
+  // Performance level mapping
+  const performanceLevels = useMemo(() => ({
+    unlimited: {
+      runtime: 'webgl',
+      label: 'Ultimate',
+      description: 'Future powerful GPU processing up to the device limits',
+      details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
+      icon: Rocket,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50',
+      borderColor: 'border-purple-200',
+      disabled: false,
+      maxFps: null
+    },
+    amazing: {
+      runtime: 'webgl',
+      label: 'Amazing',
+      description: 'High-speed GPU processing with 15 FPS limit for battery efficiency',
+      details: 'WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit',
+      icon: Zap,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50',
+      borderColor: 'border-green-200',
+      disabled: false,
+      maxFps: 15
+    },
+    normal: {
+      runtime: 'wasm',
+      label: 'Normal',
+      description: 'Reliable CPU processing with WebAssembly optimization',
+      details: 'WebAssembly backend with CPU processing - balanced performance',
+      icon: Cpu,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50',
+      borderColor: 'border-blue-200',
+      disabled: false,
+      maxFps: null
+    }
+  }), []);
+
+  // Update memory info periodically
+  useEffect(() => {
+    const updateInfo = () => {
+      try {
+        setMemoryInfo(tf.memory());
+        setBackendInfo({
+          current: tf.getBackend(),
+          available: ['wasm', 'webgl']
+        });
+        
+        // Load historical FPS data
+        const loadHistoricalFps = () => {
+          try {
+            const history = JSON.parse(localStorage.getItem('fpsHistory') || '[]');
+            const currentBackend = tf.getBackend();
+            const currentRuntimeHistory = history.filter(entry => entry.runtime === currentBackend);
+            
+            if (currentRuntimeHistory.length > 0) {
+              const avgFps = currentRuntimeHistory.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeHistory.length;
+              const avgFrameTime = currentRuntimeHistory.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeHistory.length;
+              
+              setPerformanceData({
+                fps: avgFps.toFixed(2),
+                frame_runtime: avgFrameTime.toFixed(2),
+                sampleCount: currentRuntimeHistory.length,
+                runtime: runtime,
+                isActive: true,
+                isHistorical: true
+              });
+            }
+          } catch (error) {
+            console.error('Error loading FPS history:', error);
+          }
+        };
+
+        loadHistoricalFps();
+        
+        if (window.globalPerformanceData && window.globalPerformanceData.runtime === runtime) {
+          const age = Date.now() - window.globalPerformanceData.lastUpdated;
+          if (age < 10000) {
+            setPerformanceData(prev => ({
+              ...prev,
+              ...window.globalPerformanceData,
+              isActive: true,
+              isHistorical: false
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Error getting TensorFlow info:', error);
+      }
+    };
+
+    updateInfo();
+    const interval = setInterval(updateInfo, 2000);
+    return () => clearInterval(interval);
+  }, [runtime]);
+
+  // Initialize model performance
+  useEffect(() => {
+    const initializePerformanceLevel = async () => {
+      if (!isInitialized && runtime) {
+        const actualBackend = tf.getBackend();
+        
+        if (runtime !== actualBackend) {
+          try {
+            await switchRuntime(actualBackend);
+          } catch (error) {
+            console.warn('Failed to sync RuntimeContext:', error);
+          }
+        }
+        
+        const actualMatchingLevel = Object.keys(performanceLevels).find(
+          level => performanceLevels[level].runtime === actualBackend && !performanceLevels[level].disabled
+        );
+        
+        const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
+        
+        if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
+          const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
+          
+          if (savedLevelRuntime === actualBackend) {
+            setModelPerformance(savedPerformanceLevel);
+          } else if (actualMatchingLevel) {
+            setModelPerformance(actualMatchingLevel);
+            localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
+          }
+        } else if (actualMatchingLevel) {
+          setModelPerformance(actualMatchingLevel);
+          localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
+        }
+        
+        setIsInitialized(true);
+      }
+    };
+
+    initializePerformanceLevel();
+  }, [runtime, isInitialized, performanceLevels, switchRuntime]);
+
+  const handlePerformanceChange = async (newPerformance) => {
+    const targetRuntime = performanceLevels[newPerformance].runtime;
+    setModelPerformance(newPerformance);
+    localStorage.setItem('modelPerformanceLevel', newPerformance);
+    
+    if (targetRuntime !== runtime) {
+      await switchRuntime(targetRuntime);
+    }
+  };
+
+  const getBackendLabel = (runtime) => {
+    switch (runtime) {
+      case 'webgl':
+        return 'WebGL (GPU)';
+      case 'wasm':
+        return 'WebAssembly (CPU)';
+      case 'cpu':
+        return 'CPU (Fallback)';
+      default:
+        return runtime || 'Loading...';
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader 
+        className="cursor-pointer p-4 sm:p-6" 
+        onClick={onToggle}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Monitor className="w-8 h-8 sm:w-7 sm:h-7" />
+            <div>
+              <CardTitle>Model Performance</CardTitle>
+              <CardDescription>
+                Choose between different processing backends - {getRuntimeLabel(runtime)} active
+              </CardDescription>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="flex items-center gap-2 text-xs">
+              {(() => {
+                const currentLevel = performanceLevels[modelPerformance];
+                const IconComponent = currentLevel?.icon || Monitor;
+                return (
+                  <>
+                    <IconComponent className={`w-4 h-4 ${currentLevel?.color || 'text-gray-600'}`} />
+                    {currentLevel?.label || 'Loading...'}
+                  </>
+                );
+              })()}
+            </Badge>
+            {isCollapsed ? (
+              <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
+            ) : (
+              <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      {!isCollapsed && (
+        <CardContent>
+          <div className="space-y-6">
+            <RadioGroup 
+              value={modelPerformance} 
+              onValueChange={handlePerformanceChange}
+              className="grid grid-cols-1 gap-3"
+            >
+              {Object.entries(performanceLevels).map(([key, level]) => {
+                const IconComponent = level.icon;
+                const isSelected = modelPerformance === key;
+                const isChanging = isChangingBackend && modelPerformance === key;
+                
+                return (
+                  <div key={key} className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
+                    isSelected 
+                      ? `${level.borderColor} ${level.bgColor}` 
+                      : 'border-gray-200 hover:border-gray-300'
+                  } ${level.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    <div className="flex items-center space-x-3">
+                      <RadioGroupItem 
+                        value={key} 
+                        id={key}
+                        disabled={level.disabled || isChangingBackend}
+                        className="mt-1"
+                      />
+                      <Label htmlFor={key} className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${level.bgColor}`}>
+                              {isChanging ? (
+                                <Loader2 className="w-8 h-8 sm:w-7 sm:h-7 animate-spin text-blue-600" />
+                              ) : (
+                                <IconComponent className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`} />
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold">{level.label}</span>
+                                {isSelected && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Active
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-muted-foreground">{level.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </div>
+                );
+              })}
+            </RadioGroup>
+
+            {/* System Information */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Current Setup</h4>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Backend:</span>
+                    <span className="font-medium">{getBackendLabel(runtime)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Mode:</span>
+                    <span className="font-medium">{performanceLevels[modelPerformance]?.label}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status:</span>
+                    <Badge variant={isChangingBackend ? "secondary" : "default"} className="text-xs">
+                      {isChangingBackend ? "Switching..." : "Ready"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium text-sm mb-2">Memory Usage</h4>
+                <div className="space-y-1 text-sm">
+                  {memoryInfo ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Tensors:</span>
+                        <span className="font-medium">{memoryInfo.numTensors}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Memory:</span>
+                        <span className="font-medium">{Math.round(memoryInfo.numBytes / 1024 / 1024)}MB</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">GPU:</span>
+                        <span className="font-medium">{runtime === 'webgl' ? 'Active' : 'Inactive'}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-muted-foreground">Loading...</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Performance Metrics */}
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-medium text-sm text-blue-900">
+                  Historical Performance Data
+                </h4>
+                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+                  Detection Paused
+                </Badge>
+              </div>
+              <p className="text-xs text-blue-600 mb-3">
+                Live detection is paused while in settings. Data shown reflects recent performance.
+              </p>
+              <div className="space-y-1 text-sm">
+                {performanceData.isActive ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg FPS:</span>
+                      <span className="font-medium text-green-700">{performanceData.fps}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Avg Frame Time:</span>
+                      <span className="font-medium text-green-700">{performanceData.frame_runtime}ms</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700">Quality:</span>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${
+                          parseFloat(performanceData.fps) >= 20 ? 'bg-green-100 text-green-700' :
+                          parseFloat(performanceData.fps) >= 10 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {parseFloat(performanceData.fps) >= 20 ? 'Excellent' :
+                         parseFloat(performanceData.fps) >= 10 ? 'Good' : 'Poor'}
+                      </Badge>
+                    </div>
+                    {performanceData.sampleCount && (
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Samples:</span>
+                        <span className="font-medium text-blue-600">
+                          {performanceData.sampleCount}/10
+                          {performanceData.isHistorical && (
+                            <span className="text-xs text-blue-500 ml-1">(saved)</span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-blue-600 text-center py-2">
+                    <span className="text-sm">No performance data for {getBackendLabel(runtime)}</span>
+                    <br />
+                    <span className="text-xs text-blue-500">Start detection to collect FPS data</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      )}
+    </Card>
+  );
+} 
