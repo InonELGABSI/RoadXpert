@@ -218,6 +218,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       transform: translateY(0);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       min-width: 80px;
+      height: 40px;
     `;
     
     fpsChip.innerHTML = `
@@ -267,6 +268,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       transform: translateY(0);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       min-width: 95px;
+      height: 40px;
     `;
     
     speedChip.innerHTML = `
