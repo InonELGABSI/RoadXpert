@@ -161,13 +161,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     `;
     document.head.appendChild(style);
 
-    // Create FPS chip element directly in DOM
+    // Create FPS chip element directly in DOM (positioned on the left)
     const fpsChip = document.createElement('div');
     fpsChip.id = 'fps-chip';
     fpsChip.style.cssText = `
       position: fixed;
-      bottom: 20px;
-      left: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: calc(20px + env(safe-area-inset-left));
       z-index: 10000;
       pointer-events: none;
       background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
@@ -210,13 +210,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     
     document.body.appendChild(fpsChip);
 
-    // Create Speed chip element directly in DOM
+    // Create Speed chip element directly in DOM (positioned on the right)
     const speedChip = document.createElement('div');
     speedChip.id = 'speed-chip';
     speedChip.style.cssText = `
       position: fixed;
-      bottom: 75px;
-      left: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      right: calc(20px + env(safe-area-inset-right));
       z-index: 10000;
       pointer-events: none;
       background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
@@ -348,105 +348,102 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         }
       }
       
-      // Add entrance animation if chip was hidden
+      // Show speed chip if it was hidden
       if (speedChip.style.display === 'none') {
         speedChip.classList.add('chip-enter');
       }
       speedChip.style.display = 'flex';
     };
-    
-    window.hideVideoFps = () => {
-      fpsChip.style.display = 'none';
+
+    // Global function to trigger speed chip update
+    window.triggerSpeedChipUpdate = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const speed = position.coords.speed || 0; // m/s
+            const speedKmh = speed * 3.6; // Convert to km/h
+            const isMoving = speedKmh > 1; // Consider moving if speed > 1 km/h
+            window.updateLocationSpeed(speedKmh, isMoving);
+          },
+          (error) => {
+            console.warn('Geolocation error:', error);
+            // Show default state if geolocation fails
+            window.updateLocationSpeed(0, false);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 5000,
+            maximumAge: 60000
+          }
+        );
+      } else {
+        console.warn('Geolocation not supported');
+        window.updateLocationSpeed(0, false);
+      }
     };
 
-    window.hideLocationSpeed = () => {
-      const speedChip = document.getElementById('speed-chip');
-      if (speedChip) {
-        speedChip.style.display = 'none';
-      }
-    };
-    
-    // Cleanup function
+    // Cleanup function to remove chips on unmount
     return () => {
-      if (document.getElementById('fps-chip')) {
-        document.body.removeChild(fpsChip);
+      const existingFpsChip = document.getElementById('fps-chip');
+      const existingSpeedChip = document.getElementById('speed-chip');
+      
+      if (existingFpsChip) {
+        existingFpsChip.remove();
       }
-      if (document.getElementById('speed-chip')) {
-        document.body.removeChild(speedChip);
+      
+      if (existingSpeedChip) {
+        existingSpeedChip.remove();
       }
-      // Remove custom styles
-      if (style && style.parentNode) {
-        document.head.removeChild(style);
-      }
+      
+      // Remove global functions
       delete window.updateVideoFps;
-      delete window.hideVideoFps;
       delete window.updateLocationSpeed;
-      delete window.hideLocationSpeed;
+      delete window.triggerSpeedChipUpdate;
+      
+      // Remove style
+      if (style.parentNode) {
+        style.parentNode.removeChild(style);
+      }
     };
   }, []);
 
   return (
-    <div className="flex flex-col w-screen h-[100dvh]">
-      <TopBar />
-
-      <div className="flex items-center justify-center flex-none">
-        <div className="relative inline-flex overflow-hidden p-[2px] ">
-          <span
-            className="absolute inset-[-1000%] animate-[spin_20s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#3b82f6,#06b6d4,#3b82f6)] blur-md opacity-60"
-            style={{ zIndex: 0 }}
+    <>
+      <div className="flex flex-col h-screen">
+        <TopBar />
+        <div className="flex-1 relative">
+          <video
+            autoPlay
+            muted
+            playsInline
+            webkit-playsinline="true"
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              pointerEvents: "none",
+              backgroundColor: "#000",
+            }}
+            ref={cameraRef}
+            onPlay={() => restartDetection()}
           />
-
-          <div className="relative z-10  overflow-hidden bg-[#00000099] backdrop-blur-md">
-            <video
-              autoPlay
-              muted
-              playsInline
-              webkit-playsinline="true"
-              ref={cameraRef}
-              onPlay={() => {
-                const maxFps = getCurrentFpsLimit();
-                detectVideo(
-                  cameraRef.current,
-                  model,
-                  WebcamRef.current,
-                  detectionActiveRef,
-                  (fps) => {
-                    // Safe FPS callback that checks if the global function exists
-                    if (window.updateVideoFps && typeof window.updateVideoFps === 'function') {
-                      window.updateVideoFps(fps);
-                    }
-                  },
-                  alertFunctions,
-                  sensitivity,
-                  maxFps // Add FPS limiting
-                );
-              }}
-              style={{
-                width: "100%",
-                height: "auto",
-                objectFit: "cover",
-                pointerEvents: "none",
-              }}
-            />
-            <canvas
-              ref={WebcamRef}
-              width={model.inputShape[1]}
-              height={model.inputShape[2]}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                pointerEvents: "none",
-              }}
-            />
-          </div>
+          <canvas
+            ref={WebcamRef}
+            width={model.inputShape[1]}
+            height={model.inputShape[2]}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              pointerEvents: "none",
+            }}
+          />
         </div>
+        <ButtomBar />
       </div>
-
-      <ButtomBar />
-    </div>
+    </>
   );
 };
 
