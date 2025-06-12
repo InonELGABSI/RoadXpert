@@ -14,7 +14,6 @@ const Home = () => {
   const { runtime } = useRuntime(); // Get runtime context
   const navigate = useNavigate();
 
-  // Get alert functions from context
   const {
     isUserEnabledForBox,
     isUserEnabledForFocus,
