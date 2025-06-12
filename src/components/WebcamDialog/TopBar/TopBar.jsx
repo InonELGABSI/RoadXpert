@@ -8,8 +8,8 @@ const TopBar = () => {
       <div className="flex items-center justify-center text-4xl text-white cursor-pointer tracking-in-contract-bck">
         RoadXpert
       </div>
-      <Link to="/settings" className="flex items-center justify-center">
-        <Settings className="w-8 h-8 text-white cursor-pointer" />
+      <Link to="/settings" className="flex items-center justify-center p-2 sm:p-1 touch-manipulation">
+        <Settings className="w-10 h-10 sm:w-8 sm:h-8 text-white cursor-pointer" />
       </Link>
     </div>
   );
