@@ -21,7 +21,7 @@ const soundOptions = [
 ];
 
 export function VoiceModeSelector({ classId }) {
-  const { voiceModes, setVoiceMode, getHebrewFromClassId } =
+  const { voiceModes, setVoiceMode, getEnglishFromClassId } =
     useContext(AlertsContext);
   const [selected, setSelected] = useState(() => {
     const v = voiceModes[classId] || "speech";
@@ -32,11 +32,17 @@ export function VoiceModeSelector({ classId }) {
   const play = (value) => {
     if (value === "speech") {
       console.log("Playing sound:", value);
-      const utter = new SpeechSynthesisUtterance(
-        `HEY`
-      );
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+      try {
+        const textToSpeak = getEnglishFromClassId(classId) || "Default text"; // Fetch the correct text dynamically
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        utter.onerror = (event) => {
+          console.error("Speech synthesis error:", event.error);
+        };
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch (error) {
+        console.error("Speech synthesis failed:", error);
+      }
     } else {
       const audio = new Audio(value);
       audio.play().catch((err) => {
