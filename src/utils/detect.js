@@ -48,7 +48,12 @@ const preprocess = (source, modelWidth, modelHeight) => {
  * renderROIs draws ROI polygons (from the roiMap) on the given canvas.
  * Only draws ROI areas that have at least one class with ROI enabled.
  */
-function renderROIs(canvasRef, roiMap, isUserEnabledForRoi = null, roiVisibility = true) {
+function renderROIs(
+  canvasRef,
+  roiMap,
+  isUserEnabledForRoi = null,
+  roiVisibility = true
+) {
   // Early exit for performance - avoid all processing if ROI is disabled globally
   if (!roiVisibility || !isUserEnabledForRoi) {
     return;
@@ -61,27 +66,27 @@ function renderROIs(canvasRef, roiMap, isUserEnabledForRoi = null, roiVisibility
   const roiCacheKey = `roi_visibility_${roiVisibility}`;
   if (!renderROIs._cache || renderROIs._lastCacheKey !== roiCacheKey) {
     const activeRoiAreas = new Set();
-    
+
     // Check all classes to see which ROI areas have at least one enabled class
     Object.entries(classToRoiTypeMap).forEach(([className, roiType]) => {
       if (isUserEnabledForRoi(className)) {
         activeRoiAreas.add(roiType);
       }
     });
-    
+
     // Cache the results
     renderROIs._cache = activeRoiAreas;
     renderROIs._lastCacheKey = roiCacheKey;
   }
-  
+
   const activeRoiAreas = renderROIs._cache;
-  
+
   // Only draw ROI areas that have at least one enabled class
   Object.entries(roiMap).forEach(([roiType, roiData]) => {
     if (!activeRoiAreas.has(roiType)) {
       return; // Skip this ROI area if no classes are enabled for it
     }
-    
+
     const roi = roiData;
     if (!roi || !roi.points || roi.points.length < 3) return;
 
@@ -111,9 +116,9 @@ function renderROIs(canvasRef, roiMap, isUserEnabledForRoi = null, roiVisibility
  * renders bounding boxes, overlays ROIs, and triggers a voice alert if needed.
  */
 export const detect = async (
-  source, 
-  model, 
-  canvasRef, 
+  source,
+  model,
+  canvasRef,
   callback = () => {},
   alertFunctions = null,
   sensitivity = 0.3 // Confidence threshold (0.2 to 0.9)
@@ -125,7 +130,7 @@ export const detect = async (
 
   // Safety check: ensure model and model.net exist
   if (!model || !model.net) {
-    console.warn('Model not ready for detection');
+    console.warn("Model not ready for detection");
     callback();
     return;
   }
@@ -142,9 +147,9 @@ export const detect = async (
     const res = model.net.execute(input);
     await res.data();
     const inferenceEndTime = performance.now();
-    
+
     const inferenceTime = (inferenceEndTime - inferenceStartTime).toFixed(2);
-    
+
     // Detection logging removed for cleaner console output
 
     const transRes = res.transpose([0, 2, 1]);
@@ -153,9 +158,7 @@ export const detect = async (
       const h = transRes.slice([0, 0, 3], [-1, -1, 1]);
       const x1 = tf.sub(transRes.slice([0, 0, 0], [-1, -1, 1]), tf.div(w, 2));
       const y1 = tf.sub(transRes.slice([0, 0, 1], [-1, -1, 1]), tf.div(h, 2));
-      return tf
-        .concat([y1, x1, tf.add(y1, h), tf.add(x1, w)], 2)
-        .squeeze();
+      return tf.concat([y1, x1, tf.add(y1, h), tf.add(x1, w)], 2).squeeze();
     });
 
     const [scores, classes] = tf.tidy(() => {
@@ -181,8 +184,13 @@ export const detect = async (
     const ctx = canvasRef.getContext("2d");
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
     // 2) overlay ROIs
-    renderROIs(canvasRef, roiMap, alertFunctions?.isUserEnabledForRoi, alertFunctions?.roiVisibility);
-    
+    renderROIs(
+      canvasRef,
+      roiMap,
+      alertFunctions?.isUserEnabledForRoi,
+      alertFunctions?.roiVisibility
+    );
+
     // Only run alerts if alert functions are provided
     if (alertFunctions) {
       const {
@@ -190,9 +198,9 @@ export const detect = async (
         isUserEnabledForFocus,
         isUserEnabledForVoice,
         isUserEnabledForRoi,
-        getUserOnMove
+        getUserOnMove,
       } = alertFunctions;
-      
+
       alertsOnFrame(
         canvasRef,
         boxes_data,
@@ -207,7 +215,7 @@ export const detect = async (
         getUserOnMove
       );
     }
-    
+
     // clean up
     tf.dispose([res, transRes, boxes, scores, classes, nms]);
   } catch (error) {
@@ -222,100 +230,111 @@ export const detect = async (
 let globalDetectionId = 0;
 
 // FPS History Management
-const FPS_HISTORY_KEY = 'fpsHistory';
+const FPS_HISTORY_KEY = "fpsHistory";
 const MAX_FPS_HISTORY = 10; // Keep last 10 measurements
 
 const saveFpsToHistory = (fps, frameRuntime, runtime) => {
   try {
-    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || '[]');
-    
+    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || "[]");
+
     // Add new measurement
     const newEntry = {
       fps: parseFloat(fps),
       frameRuntime: parseFloat(frameRuntime),
       runtime: runtime,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
-    
+
     history.push(newEntry);
-    
+
     // Keep only last MAX_FPS_HISTORY entries
     if (history.length > MAX_FPS_HISTORY) {
       history.splice(0, history.length - MAX_FPS_HISTORY);
     }
-    
+
     localStorage.setItem(FPS_HISTORY_KEY, JSON.stringify(history));
-    
+
     // Update global performance data with running averages
-    const currentRuntimeEntries = history.filter(entry => entry.runtime === runtime);
+    const currentRuntimeEntries = history.filter(
+      (entry) => entry.runtime === runtime
+    );
     if (currentRuntimeEntries.length > 0) {
-      const avgFps = currentRuntimeEntries.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeEntries.length;
-      const avgFrameTime = currentRuntimeEntries.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeEntries.length;
-      
+      const avgFps =
+        currentRuntimeEntries.reduce((sum, entry) => sum + entry.fps, 0) /
+        currentRuntimeEntries.length;
+      const avgFrameTime =
+        currentRuntimeEntries.reduce(
+          (sum, entry) => sum + entry.frameRuntime,
+          0
+        ) / currentRuntimeEntries.length;
+
       window.globalPerformanceData = {
         fps: avgFps.toFixed(2),
         frame_runtime: avgFrameTime.toFixed(2),
         sampleCount: currentRuntimeEntries.length,
         runtime: runtime,
-        lastUpdated: Date.now()
+        lastUpdated: Date.now(),
       };
     }
-    
+
     // Only log every 5th update to reduce console overhead
     if (!saveFpsToHistory._logCount) saveFpsToHistory._logCount = 0;
     saveFpsToHistory._logCount++;
     if (saveFpsToHistory._logCount % 5 === 0) {
-      console.log(`📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`);
+      console.log(
+        `📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`
+      );
     }
   } catch (error) {
-    console.error('Error saving FPS history:', error);
+    console.error("Error saving FPS history:", error);
   }
 };
 
 const getFpsHistory = (runtime = null) => {
   try {
-    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || '[]');
-    return runtime ? history.filter(entry => entry.runtime === runtime) : history;
+    const history = JSON.parse(localStorage.getItem(FPS_HISTORY_KEY) || "[]");
+    return runtime
+      ? history.filter((entry) => entry.runtime === runtime)
+      : history;
   } catch (error) {
-    console.error('Error loading FPS history:', error);
+    console.error("Error loading FPS history:", error);
     return [];
   }
 };
 
 // Global debug function to check FPS history
 window.debugFpsHistory = () => {
-  console.group('🔍 FPS History Debug');
+  console.group("🔍 FPS History Debug");
   const allHistory = getFpsHistory();
-  console.log('📊 All FPS History:', allHistory);
-  
+  console.log("📊 All FPS History:", allHistory);
+
   // Show the runtime values in the data
-  console.log('🔍 Runtime values in saved data:');
+  console.log("🔍 Runtime values in saved data:");
   allHistory.forEach((entry, index) => {
-    console.log(`  ${index}: runtime="${entry.runtime}", fps=${entry.fps}, timestamp=${new Date(entry.timestamp).toLocaleTimeString()}`);
+    console.log(
+      `  ${index}: runtime="${entry.runtime}", fps=${
+        entry.fps
+      }, timestamp=${new Date(entry.timestamp).toLocaleTimeString()}`
+    );
   });
-  
-  const webglHistory = getFpsHistory('webgl');
-  const wasmHistory = getFpsHistory('wasm');
-  
-  console.log('🟢 WebGL History:', webglHistory);
-  console.log('🔵 WASM History:', wasmHistory);
-  
-  // Get current backend info
-  const currentBackend = tf.getBackend();
-  const currentRuntime = window.runtime; // From RuntimeContext
-  console.log(`⚙️ Current TF Backend: ${currentBackend}`);
-  console.log(`🎯 Current Runtime Context: ${currentRuntime}`);
-  
+
+  const webglHistory = getFpsHistory("webgl");
+  const wasmHistory = getFpsHistory("wasm");
+
   if (webglHistory.length > 0) {
-    const avgWebglFps = webglHistory.reduce((sum, entry) => sum + entry.fps, 0) / webglHistory.length;
+    const avgWebglFps =
+      webglHistory.reduce((sum, entry) => sum + entry.fps, 0) /
+      webglHistory.length;
     console.log(`📈 WebGL Average FPS: ${avgWebglFps.toFixed(2)}`);
   }
-  
+
   if (wasmHistory.length > 0) {
-    const avgWasmFps = wasmHistory.reduce((sum, entry) => sum + entry.fps, 0) / wasmHistory.length;
+    const avgWasmFps =
+      wasmHistory.reduce((sum, entry) => sum + entry.fps, 0) /
+      wasmHistory.length;
     console.log(`📉 WASM Average FPS: ${avgWasmFps.toFixed(2)}`);
   }
-  
+
   console.groupEnd();
 };
 
@@ -324,7 +343,7 @@ window.clearRoiCache = () => {
   if (renderROIs._cache) {
     delete renderROIs._cache;
     delete renderROIs._lastCacheKey;
-    console.log('🗑️ ROI rendering cache cleared');
+    console.log("🗑️ ROI rendering cache cleared");
   }
 };
 
@@ -334,7 +353,9 @@ window.clearRoiCache = () => {
 export const stopAllDetection = () => {
   const previousId = globalDetectionId;
   globalDetectionId = 999999; // Set to a high number to stop all current loops
-  console.log(`🛑 Force stopping all detection loops (previous max ID: ${previousId})`);
+  console.log(
+    `🛑 Force stopping all detection loops (previous max ID: ${previousId})`
+  );
   return previousId;
 };
 
@@ -343,7 +364,7 @@ export const stopAllDetection = () => {
  */
 export const resetDetectionId = () => {
   globalDetectionId = 0;
-  console.log('🔄 Reset detection ID counter');
+  console.log("🔄 Reset detection ID counter");
 };
 
 /**
@@ -358,10 +379,10 @@ export const resetDetectionId = () => {
  * @param {number|null} maxFps maximum FPS limit for mobile heat management
  */
 export const detectVideo = (
-  vidSource, 
-  model, 
-  canvasRef, 
-  activeRef, 
+  vidSource,
+  model,
+  canvasRef,
+  activeRef,
   setPerformanceData = null,
   alertFunctions = null,
   sensitivity = 0.5, // Confidence threshold (0.2 to 0.9)
@@ -369,20 +390,28 @@ export const detectVideo = (
 ) => {
   // Create a unique ID for this detection loop
   const currentDetectionId = ++globalDetectionId;
-  const sourceInfo = vidSource.src ? `Video(${vidSource.src.split('/').pop()})` : 'Camera';
+  const sourceInfo = vidSource.src
+    ? `Video(${vidSource.src.split("/").pop()})`
+    : "Camera";
   const currentBackend = tf.getBackend();
-  
-  console.log(`🎬 Starting detection loop ID: ${currentDetectionId} on ${currentBackend} backend`);
+
+  console.log(
+    `🎬 Starting detection loop ID: ${currentDetectionId} on ${currentBackend} backend`
+  );
   console.log(`📹 Source: ${sourceInfo}`);
   console.log(`🧠 Model: ${model.name}`);
-  console.log(`📐 Model Input Shape: [${model.inputShape.join(', ')}]`);
-  
+  console.log(`📐 Model Input Shape: [${model.inputShape.join(", ")}]`);
+
   // FPS limiting setup
   const minFrameTime = maxFps ? 1000 / maxFps : 0;
   if (maxFps) {
-    console.log(`🎯 FPS limited to ${maxFps} (min frame time: ${minFrameTime.toFixed(1)}ms) for mobile optimization`);
+    console.log(
+      `🎯 FPS limited to ${maxFps} (min frame time: ${minFrameTime.toFixed(
+        1
+      )}ms) for mobile optimization`
+    );
   }
-  
+
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
   let runtimeSum = 0; // Sum the delta times for the current batch
@@ -395,7 +424,9 @@ export const detectVideo = (
   const detectFrame = async () => {
     // Check if this detection loop should stop (newer one started)
     if (currentDetectionId !== globalDetectionId) {
-      console.log(`⏹️ Stopping detection loop ID: ${currentDetectionId} (newer loop ${globalDetectionId} active)`);
+      console.log(
+        `⏹️ Stopping detection loop ID: ${currentDetectionId} (newer loop ${globalDetectionId} active)`
+      );
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       return;
@@ -410,15 +441,17 @@ export const detectVideo = (
           global_frame_runtime: globalMeanFrameRuntime.toFixed(2),
         }));
       }
-      
+
       // Clear global performance data when detection stops
       if (window.updateGlobalPerformance) {
         delete window.globalPerformanceData;
       }
-      
+
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      console.log(`🛑 Detection loop ID: ${currentDetectionId} stopped (activeRef = false)`);
+      console.log(
+        `🛑 Detection loop ID: ${currentDetectionId} stopped (activeRef = false)`
+      );
       return;
     }
 
@@ -431,7 +464,7 @@ export const detectVideo = (
     // FPS limiting logic
     const currentTime = performance.now();
     const timeSinceLastFrame = currentTime - lastFrameTime;
-    
+
     if (maxFps && timeSinceLastFrame < minFrameTime) {
       // Not enough time has passed, schedule for later
       const remainingTime = minFrameTime - timeSinceLastFrame;
@@ -468,20 +501,24 @@ export const detectVideo = (
       // Only call FPS callback every 3rd batch (every 15 frames) to reduce overhead
       if (setPerformanceData && callbackCount % 3 === 0) {
         // Call the FPS callback with the calculated FPS
-        if (typeof setPerformanceData === 'function' && !isNaN(meanFPS)) {
+        if (typeof setPerformanceData === "function" && !isNaN(meanFPS)) {
           setPerformanceData(meanFPS.toFixed(2));
         } else {
           // If it's a state setter function, use the old way
           setPerformanceData((prev) => ({
             ...prev,
-            ...perfData
+            ...perfData,
           }));
         }
       }
 
       // Save to FPS history every 4th batch (every 20 frames) to reduce localStorage overhead
       if (callbackCount % 4 === 0) {
-        saveFpsToHistory(meanFPS.toFixed(2), meanFrameRuntime.toFixed(2), currentBackend);
+        saveFpsToHistory(
+          meanFPS.toFixed(2),
+          meanFrameRuntime.toFixed(2),
+          currentBackend
+        );
       }
 
       // Reset counters for the next batch of frames
@@ -490,16 +527,24 @@ export const detectVideo = (
     }
 
     // Process detection on the current frame and continue the loop
-    detect(vidSource, model, canvasRef, () => {
-      // Only continue if this is still the active detection loop
-      if (currentDetectionId === globalDetectionId) {
-      requestAnimationFrame(detectFrame);
-      } else {
-        console.log(`⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`);
-      }
-    }, alertFunctions, sensitivity);
+    detect(
+      vidSource,
+      model,
+      canvasRef,
+      () => {
+        // Only continue if this is still the active detection loop
+        if (currentDetectionId === globalDetectionId) {
+          requestAnimationFrame(detectFrame);
+        } else {
+          console.log(
+            `⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`
+          );
+        }
+      },
+      alertFunctions,
+      sensitivity
+    );
   };
 
   detectFrame();
 };
-

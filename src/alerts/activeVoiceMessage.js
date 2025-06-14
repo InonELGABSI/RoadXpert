@@ -1,4 +1,6 @@
+import { useContext } from "react";
 import { classToRoiTypeMap } from "./roiMap";
+import { AlertsContext } from "@/context/AlertsContext";
 
 export const classMessageMap = {
   "בן אדם": "Warning: person detected!",

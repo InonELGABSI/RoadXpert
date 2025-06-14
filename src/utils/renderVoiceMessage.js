@@ -1,19 +1,24 @@
-import { activeVoiceMessage }    from "../alerts/activeVoiceMessage";
-import { isOnTimeout, setTimeoutNow, markClassDetected, shouldPlayVoice } from "@/alerts/timeoutManager";
-import { annotationHitsRoi }       from "@/alerts/roiUtils";
+import { activeVoiceMessage } from "../alerts/activeVoiceMessage";
+import {
+  isOnTimeout,
+  setTimeoutNow,
+  markClassDetected,
+  shouldPlayVoice,
+} from "@/alerts/timeoutManager";
+import { annotationHitsRoi } from "@/alerts/roiUtils";
 
 // Mapping from English model names to Hebrew names for voice messages
 const englishToHebrewMap = {
-  "person": "בן אדם",
-  "car": "מכונית", 
-  "bicycle": "אופניים",
-  "motorcycle": "אופנוע",
-  "bus": "אוטובוס",
-  "truck": "משאית",
+  person: "בן אדם",
+  car: "מכונית",
+  bicycle: "אופניים",
+  motorcycle: "אופנוע",
+  bus: "אוטובוס",
+  truck: "משאית",
   "traffic light red": "רמזור אדום",
-  "traffic light green": "רמזור ירוק", 
+  "traffic light green": "רמזור ירוק",
   "traffic light na": "רמזור לא זמין",
-  "pothole": "בור"
+  pothole: "בור",
 };
 
 /**
@@ -48,37 +53,41 @@ export function renderVoiceMessage(
   for (let i = 0; i < classes_data.length; ++i) {
     const cls = labels[classes_data[i]]; // English name from model
     if (!isUserEnabledForVoice(cls)) continue;
-    
+
     /* Scale this detection to canvas space */
     let [y1, x1, y2, x2] = boxes_data.slice(i * 4, i * 4 + 4);
-    x1 *= ratios[0];  x2 *= ratios[0];
-    y1 *= ratios[1];  y2 *= ratios[1];
+    x1 *= ratios[0];
+    x2 *= ratios[0];
+    y1 *= ratios[1];
+    y2 *= ratios[1];
     const box = { x1, y1, x2, y2 };
 
     if (!annotationHitsRoi(cls, box, isUserEnabledForRoi)) continue;
 
     // Check if focus is also enabled for this class
-    const focusEnabled = isUserEnabledForFocus ? isUserEnabledForFocus(cls) : false;
-    
+    const focusEnabled = isUserEnabledForFocus
+      ? isUserEnabledForFocus(cls)
+      : false;
+
     if (focusEnabled) {
       // If both voice and focus are enabled, use synchronized system
       markClassDetected(cls, isUserEnabledForVoice, isUserEnabledForFocus);
-      
+
       // Check if voice should play now (synchronized timing)
       if (shouldPlayVoice(cls)) {
         // Convert English class name to Hebrew for voice message lookup
-        const hebrewName = englishToHebrewMap[cls] || cls;
-        activeVoiceMessage(hebrewName);
-        console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
+        // const hebrewName = englishToHebrewMap[cls] || cls;
+        activeVoiceMessage(cls);
+        // console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
       }
     } else {
       // If only voice is enabled, use traditional timeout system
       if (isOnTimeout(cls, "voice")) continue;
-      
+
       // Convert English class name to Hebrew for voice message lookup
-      const hebrewName = englishToHebrewMap[cls] || cls;
-      activeVoiceMessage(hebrewName);
-      console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
+      // const hebrewName = englishToHebrewMap[cls] || cls;
+      activeVoiceMessage(cls);
+      // console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
       setTimeoutNow(cls, "voice");
     }
   }
