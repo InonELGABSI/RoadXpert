@@ -63,7 +63,7 @@ export default function AlertManagement() {
     getTotalActiveAlertsCount,
     getRoiEnabledCount,
     getConfiguredClassesCount,
-    isUserEnabledForBox,
+    isUserEnabledForBox, 
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForVoiceDropDown,
