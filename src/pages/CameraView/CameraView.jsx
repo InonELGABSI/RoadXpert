@@ -48,7 +48,7 @@ const CameraView = () => {
   }, [loading.loading, loading.progress, model.net]);
 
   return (
-    <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
+    <div className="h-full relative flex flex-col justify-center items-center">
       {loading.loading ? (
         <AuroraBackground>
           <div className="flex items-center justify-center h-full">
