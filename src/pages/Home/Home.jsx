@@ -24,7 +24,7 @@ const Home = () => {
     getUserOnMove,
     sensitivity,
     voiceModes,
-    getEnglishFromClassId
+    getClassIdFromName
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -89,7 +89,7 @@ const Home = () => {
         sensitivity,
         maxFps,
         voiceModes,
-        getEnglishFromClassId
+        getClassIdFromName
       );
     }
     
@@ -105,7 +105,7 @@ const Home = () => {
         sensitivity,
         maxFps,
         voiceModes,
-        getEnglishFromClassId
+        getClassIdFromName
       );
     }
   };
@@ -147,7 +147,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getEnglishFromClassId)}
+              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getClassIdFromName)}
             />
             {/* Upload Video Canvas */}
             <video
@@ -174,7 +174,7 @@ const Home = () => {
                   sensitivity,
                   maxFps,
                   voiceModes,
-                  getEnglishFromClassId
+                  getClassIdFromName
                 );
               }}
             />
@@ -203,7 +203,7 @@ const Home = () => {
                   sensitivity,
                   maxFps,
                   voiceModes,
-                  getEnglishFromClassId
+                  getClassIdFromName
                 );
               }}
             />

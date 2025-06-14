@@ -24,7 +24,7 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
     getUserOnMove,
     sensitivity,
     voiceModes,
-    getEnglishFromClassId
+    getClassIdFromName
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -51,7 +51,7 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
         sensitivity,
         null, // maxFps
         voiceModes,
-        getEnglishFromClassId
+        getClassIdFromName
       );
     }
   }, [modelWorking, model]);

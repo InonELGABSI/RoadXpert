@@ -36,7 +36,7 @@ const englishToHebrewMap = {
  * @param {function} isUserEnabledForRoi - function to check if ROI is enabled (from context)
  * @param {function} isUserEnabledForFocus - function to check if focus is enabled (from context)
  * @param {Object} voiceModes - voice modes configuration object
- * @param {function} getEnglishFromClassId - function to get English name from class ID
+ * @param {function} getClassIdFromName - function to get class ID from class name
  */
 export function renderVoiceMessage(
   _canvasRef,
@@ -49,7 +49,7 @@ export function renderVoiceMessage(
   isUserEnabledForRoi,
   isUserEnabledForFocus = null,
   voiceModes = {},
-  getEnglishFromClassId = null
+  getClassIdFromName = null
 ) {
   if (!window.speechSynthesis) return;
 
@@ -81,7 +81,7 @@ export function renderVoiceMessage(
       if (shouldPlayVoice(cls)) {
         // Convert English class name to Hebrew for voice message lookup
         const hebrewName = englishToHebrewMap[cls] || cls;
-        activeVoiceMessage(hebrewName, voiceModes, getEnglishFromClassId);
+        activeVoiceMessage(hebrewName, voiceModes, getClassIdFromName);
         // console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
       }
     } else {
@@ -90,7 +90,7 @@ export function renderVoiceMessage(
 
       // Convert English class name to Hebrew for voice message lookup
       const hebrewName = englishToHebrewMap[cls] || cls;
-      activeVoiceMessage(hebrewName, voiceModes, getEnglishFromClassId);
+      activeVoiceMessage(hebrewName, voiceModes, getClassIdFromName);
       // console.log(`🔊 Playing voice for: ${cls} → ${hebrewName}`);
       setTimeoutNow(cls, "voice");
     }

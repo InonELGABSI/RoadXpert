@@ -44,12 +44,13 @@ function playMp3(url) {
   });
 }
 
-export function activeVoiceMessage(className, voiceModes, getEnglishFromClassId) {
+export function activeVoiceMessage(className, voiceModes, getClassIdFromName) {
   // first get the class ID so we can look up the chosen mode
-  const classId = getEnglishFromClassId(className);
+  const classId = getClassIdFromName(className);
   const mode = voiceModes[classId] || "speech";
   console.log("mode", mode);
   console.log("className", className);
+  console.log("classId", classId);
   
   // decide what text to speak if it's TTS
   let text;

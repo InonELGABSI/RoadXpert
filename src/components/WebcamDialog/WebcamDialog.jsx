@@ -26,7 +26,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     sensitivity,
     roiVisibility,
     voiceModes,
-    getEnglishFromClassId
+    getClassIdFromName
   } = useAlerts();
   
   // Mobile detection for FPS limiting
@@ -90,7 +90,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         sensitivity,
         maxFps, // Add FPS limiting
         voiceModes, // Pass voice modes
-        getEnglishFromClassId // Pass getEnglishFromClassId function
+        getClassIdFromName // Pass getClassIdFromName function
       );
     }
   };

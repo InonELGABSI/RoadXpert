@@ -15,7 +15,7 @@ export const alertsOnFrame = (
     isUserEnabledForRoi,
     isUserOnMove,
     voiceModes = {},
-    getEnglishFromClassId = null
+    getClassIdFromName = null
 ) => {
     renderBoxes(
       canvasRef,
@@ -50,7 +50,7 @@ export const alertsOnFrame = (
         isUserEnabledForRoi,
         isUserEnabledForFocus,
         voiceModes,
-        getEnglishFromClassId
+        getClassIdFromName
       );
     }
 };

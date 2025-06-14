@@ -605,6 +605,7 @@ export const AlertsProvider = ({ children }) => {
         getConfiguredClassesCount,
         getClassIdFromHebrew,
         getClassIdFromEnglish,
+        getClassIdFromName,
         getEnglishFromClassId,
         getHebrewFromClassId,
       }}

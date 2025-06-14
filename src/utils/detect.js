@@ -123,7 +123,7 @@ export const detect = async (
   alertFunctions = null,
   sensitivity = 0.3, // Confidence threshold (0.2 to 0.9)
   voiceModes = {},
-  getEnglishFromClassId = null
+  getClassIdFromName = null
 ) => {
   if (source.paused || source.onended) {
     callback();
@@ -216,7 +216,7 @@ export const detect = async (
         isUserEnabledForRoi,
         getUserOnMove,
         voiceModes,
-        getEnglishFromClassId
+        getClassIdFromName
       );
     }
 
@@ -382,7 +382,7 @@ export const resetDetectionId = () => {
  * @param {number} sensitivity confidence threshold (0.2 to 0.9)
  * @param {number|null} maxFps maximum FPS limit for mobile heat management
  * @param {Object} voiceModes voice modes configuration object
- * @param {function} getEnglishFromClassId function to get English name from class ID
+ * @param {function} getClassIdFromName function to get class ID from class name
  */
 export const detectVideo = (
   vidSource,
@@ -394,7 +394,7 @@ export const detectVideo = (
   sensitivity = 0.5, // Confidence threshold (0.2 to 0.9)
   maxFps = null, // FPS limit for mobile optimization
   voiceModes = {},
-  getEnglishFromClassId = null
+  getClassIdFromName = null
 ) => {
   // Create a unique ID for this detection loop
   const currentDetectionId = ++globalDetectionId;
@@ -552,7 +552,7 @@ export const detectVideo = (
       alertFunctions,
       sensitivity,
       voiceModes,
-      getEnglishFromClassId
+      getClassIdFromName
     );
   };
 
