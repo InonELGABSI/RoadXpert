@@ -48,9 +48,7 @@ export function activeVoiceMessage(className, voiceModes, getClassIdFromName) {
   // first get the class ID so we can look up the chosen mode
   const classId = getClassIdFromName(className);
   const mode = voiceModes[classId] || "speech";
-  console.log("mode", mode);
-  console.log("className", className);
-  console.log("classId", classId);
+
   
   // decide what text to speak if it's TTS
   let text;

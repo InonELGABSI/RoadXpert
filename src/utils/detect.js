@@ -281,14 +281,7 @@ const saveFpsToHistory = (fps, frameRuntime, runtime) => {
       };
     }
 
-    // Only log every 5th update to reduce console overhead
-    if (!saveFpsToHistory._logCount) saveFpsToHistory._logCount = 0;
-    saveFpsToHistory._logCount++;
-    if (saveFpsToHistory._logCount % 5 === 0) {
-      console.log(
-        `📊 FPS History Updated: ${fps} FPS (${history.length}/${MAX_FPS_HISTORY} samples)`
-      );
-    }
+
   } catch (error) {
     console.error("Error saving FPS history:", error);
   }
@@ -306,48 +299,13 @@ const getFpsHistory = (runtime = null) => {
   }
 };
 
-// Global debug function to check FPS history
-window.debugFpsHistory = () => {
-  console.group("🔍 FPS History Debug");
-  const allHistory = getFpsHistory();
-  console.log("📊 All FPS History:", allHistory);
 
-  // Show the runtime values in the data
-  console.log("🔍 Runtime values in saved data:");
-  allHistory.forEach((entry, index) => {
-    console.log(
-      `  ${index}: runtime="${entry.runtime}", fps=${
-        entry.fps
-      }, timestamp=${new Date(entry.timestamp).toLocaleTimeString()}`
-    );
-  });
-
-  const webglHistory = getFpsHistory("webgl");
-  const wasmHistory = getFpsHistory("wasm");
-
-  if (webglHistory.length > 0) {
-    const avgWebglFps =
-      webglHistory.reduce((sum, entry) => sum + entry.fps, 0) /
-      webglHistory.length;
-    console.log(`📈 WebGL Average FPS: ${avgWebglFps.toFixed(2)}`);
-  }
-
-  if (wasmHistory.length > 0) {
-    const avgWasmFps =
-      wasmHistory.reduce((sum, entry) => sum + entry.fps, 0) /
-      wasmHistory.length;
-    console.log(`📉 WASM Average FPS: ${avgWasmFps.toFixed(2)}`);
-  }
-
-  console.groupEnd();
-};
 
 // Global function to clear ROI rendering cache
 window.clearRoiCache = () => {
   if (renderROIs._cache) {
     delete renderROIs._cache;
     delete renderROIs._lastCacheKey;
-    console.log("🗑️ ROI rendering cache cleared");
   }
 };
 
@@ -357,9 +315,6 @@ window.clearRoiCache = () => {
 export const stopAllDetection = () => {
   const previousId = globalDetectionId;
   globalDetectionId = 999999; // Set to a high number to stop all current loops
-  console.log(
-    `🛑 Force stopping all detection loops (previous max ID: ${previousId})`
-  );
   return previousId;
 };
 
@@ -368,7 +323,6 @@ export const stopAllDetection = () => {
  */
 export const resetDetectionId = () => {
   globalDetectionId = 0;
-  console.log("🔄 Reset detection ID counter");
 };
 
 /**
@@ -403,22 +357,10 @@ export const detectVideo = (
     : "Camera";
   const currentBackend = tf.getBackend();
 
-  console.log(
-    `🎬 Starting detection loop ID: ${currentDetectionId} on ${currentBackend} backend`
-  );
-  console.log(`📹 Source: ${sourceInfo}`);
-  console.log(`🧠 Model: ${model.name}`);
-  console.log(`📐 Model Input Shape: [${model.inputShape.join(", ")}]`);
+
 
   // FPS limiting setup
   const minFrameTime = maxFps ? 1000 / maxFps : 0;
-  if (maxFps) {
-    console.log(
-      `🎯 FPS limited to ${maxFps} (min frame time: ${minFrameTime.toFixed(
-        1
-      )}ms) for mobile optimization`
-    );
-  }
 
   let lastFrameTime = performance.now();
   let frameCount = 0; // Count frames to average over
@@ -432,9 +374,6 @@ export const detectVideo = (
   const detectFrame = async () => {
     // Check if this detection loop should stop (newer one started)
     if (currentDetectionId !== globalDetectionId) {
-      console.log(
-        `⏹️ Stopping detection loop ID: ${currentDetectionId} (newer loop ${globalDetectionId} active)`
-      );
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       return;
@@ -457,9 +396,6 @@ export const detectVideo = (
 
       const ctx = canvasRef.getContext("2d");
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      console.log(
-        `🛑 Detection loop ID: ${currentDetectionId} stopped (activeRef = false)`
-      );
       return;
     }
 
@@ -543,10 +479,6 @@ export const detectVideo = (
         // Only continue if this is still the active detection loop
         if (currentDetectionId === globalDetectionId) {
           requestAnimationFrame(detectFrame);
-        } else {
-          console.log(
-            `⏹️ Detection loop ID: ${currentDetectionId} stopped during frame processing`
-          );
         }
       },
       alertFunctions,

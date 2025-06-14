@@ -249,32 +249,26 @@ export const AlertsProvider = ({ children }) => {
   // Auto-save to localStorage when state changes
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
-    console.log("💾 ROI settings saved to localStorage");
   }, [regionOfInterest]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ALERTS, alerts);
-    console.log("💾 Alert settings saved to localStorage");
   }, [alerts]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.USER_ON_MOVE, isUserOnMove);
-    console.log("💾 User movement setting saved to localStorage");
   }, [isUserOnMove]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.SENSITIVITY, sensitivity);
-    console.log("💾 Sensitivity setting saved to localStorage");
   }, [sensitivity]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.FOCUS_DURATION, focusDuration);
-    console.log("💾 Focus duration setting saved to localStorage");
   }, [focusDuration]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI_VISIBILITY, roiVisibility);
-    console.log("💾 ROI visibility setting saved to localStorage");
 
     // Clear ROI rendering cache when visibility setting changes
     if (window.clearRoiCache) {
@@ -284,12 +278,10 @@ export const AlertsProvider = ({ children }) => {
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ALERT_TIMEOUT, alertTimeout);
-    console.log("💾 Alert timeout setting saved to localStorage");
   }, [alertTimeout]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.VOICE_MODES, voiceModes);
-    console.log("💾 Voice modes saved to localStorage");
   }, [voiceModes]);
 
   useEffect(() => {
@@ -297,12 +289,10 @@ export const AlertsProvider = ({ children }) => {
   }, [focusDuration]);
 
   useEffect(() => {
-    console.log(`🔧 AlertsContext: Setting alert timeout to ${alertTimeout}s`);
     try {
       setGlobalAlertTimeout(alertTimeout);
-      console.log(`✅ Alert timeout manager updated successfully`);
     } catch (error) {
-      console.error(`❌ Error calling setGlobalAlertTimeout:`, error);
+      console.error(`Error setting alert timeout:`, error);
     }
   }, [alertTimeout]);
 
@@ -444,7 +434,6 @@ export const AlertsProvider = ({ children }) => {
   // Alert management
   const handleAlertToggle = useCallback((classId, alertType) => {
     const alertKey = `${classId}-${alertType}`;
-    console.log(`🔔 Toggling alert: ${alertKey}`);
 
     setAlerts((prev) => {
       const newAlerts = { ...prev };

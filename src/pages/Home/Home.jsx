@@ -73,12 +73,12 @@ const Home = () => {
 
   // Function to restart detection for active videos
   const restartActiveDetection = () => {
-    console.log('🔄 Restarting detection with new runtime/model');
+    
     const maxFps = getCurrentFpsLimit();
     
     // Check if video elements are playing and restart detection
     if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
-      console.log('📹 Restarting video detection');
+      
       detectVideo(
         videoRef.current,
         model,
@@ -94,7 +94,7 @@ const Home = () => {
     }
     
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
-      console.log('📷 Restarting camera detection');
+      
       detectVideo(
         cameraRef.current,
         model,
@@ -117,7 +117,7 @@ const Home = () => {
   // Restart detection when model changes (due to runtime switch or model change)
   useEffect(() => {
     if (model.net && !loading.loading) {
-      console.log(`🎯 Model ready with runtime: ${runtime}`);
+
       // Small delay to ensure model is fully loaded and ready
       setTimeout(restartActiveDetection, 100);
     }

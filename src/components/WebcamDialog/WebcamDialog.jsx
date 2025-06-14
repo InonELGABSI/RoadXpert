@@ -50,7 +50,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       const maxFps = currentLevel?.maxFps;
       
       if (maxFps) {
-        console.log(`📱 FPS limiting active: ${maxFps} FPS (Performance: ${savedPerformanceLevel}, Device: ${isTouchDevice() ? 'Mobile' : 'Desktop'})`);
+    
       }
       
       return maxFps;
@@ -74,7 +74,6 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const restartDetection = () => {
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
       const maxFps = getCurrentFpsLimit();
-      console.log('📷 Restarting webcam detection');
       detectVideo(
         cameraRef.current,
         model,
@@ -113,13 +112,8 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   // Restart detection when model/runtime changes
   useEffect(() => {
     if (model.net && open) {
-      console.log(`🎯 Webcam model ready with runtime: ${runtime}`);
-      console.log(`🧠 Model name: ${model.name}`);
-      console.log(`📐 Model input shape: [${model.inputShape.join(', ')}]`);
-      
       // Longer delay to ensure backend switch is fully complete
       setTimeout(() => {
-        console.log(`🔄 Starting webcam detection restart with ${tf.getBackend()} backend`);
         restartDetection();
       }, 200);
     }
