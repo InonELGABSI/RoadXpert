@@ -8,6 +8,8 @@ import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
 import { useRuntime } from "@/contexts/RuntimeContext";
 import { useNavigate } from "react-router";
+import { useAlerts } from "@/hooks/useAlerts.js";
+import { useRef, useEffect } from "react";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
@@ -20,7 +22,9 @@ const Home = () => {
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
-    sensitivity
+    sensitivity,
+    voiceModes,
+    getEnglishFromClassId
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -83,7 +87,9 @@ const Home = () => {
         null,
         alertFunctions,
         sensitivity,
-        maxFps
+        maxFps,
+        voiceModes,
+        getEnglishFromClassId
       );
     }
     
@@ -97,7 +103,9 @@ const Home = () => {
         null,
         alertFunctions,
         sensitivity,
-        maxFps
+        maxFps,
+        voiceModes,
+        getEnglishFromClassId
       );
     }
   };
@@ -139,7 +147,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity)}
+              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getEnglishFromClassId)}
             />
             {/* Upload Video Canvas */}
             <video
@@ -164,7 +172,9 @@ const Home = () => {
                   null,
                   alertFunctions,
                   sensitivity,
-                  maxFps
+                  maxFps,
+                  voiceModes,
+                  getEnglishFromClassId
                 );
               }}
             />
@@ -191,7 +201,9 @@ const Home = () => {
                   null,
                   alertFunctions,
                   sensitivity,
-                  maxFps
+                  maxFps,
+                  voiceModes,
+                  getEnglishFromClassId
                 );
               }}
             />

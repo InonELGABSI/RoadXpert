@@ -121,7 +121,9 @@ export const detect = async (
   canvasRef,
   callback = () => {},
   alertFunctions = null,
-  sensitivity = 0.3 // Confidence threshold (0.2 to 0.9)
+  sensitivity = 0.3, // Confidence threshold (0.2 to 0.9)
+  voiceModes = {},
+  getEnglishFromClassId = null
 ) => {
   if (source.paused || source.onended) {
     callback();
@@ -212,7 +214,9 @@ export const detect = async (
         isUserEnabledForFocus,
         isUserEnabledForVoice,
         isUserEnabledForRoi,
-        getUserOnMove
+        getUserOnMove,
+        voiceModes,
+        getEnglishFromClassId
       );
     }
 
@@ -377,6 +381,8 @@ export const resetDetectionId = () => {
  * @param {Object} alertFunctions alert system functions
  * @param {number} sensitivity confidence threshold (0.2 to 0.9)
  * @param {number|null} maxFps maximum FPS limit for mobile heat management
+ * @param {Object} voiceModes voice modes configuration object
+ * @param {function} getEnglishFromClassId function to get English name from class ID
  */
 export const detectVideo = (
   vidSource,
@@ -386,7 +392,9 @@ export const detectVideo = (
   setPerformanceData = null,
   alertFunctions = null,
   sensitivity = 0.5, // Confidence threshold (0.2 to 0.9)
-  maxFps = null // FPS limit for mobile optimization
+  maxFps = null, // FPS limit for mobile optimization
+  voiceModes = {},
+  getEnglishFromClassId = null
 ) => {
   // Create a unique ID for this detection loop
   const currentDetectionId = ++globalDetectionId;
@@ -542,7 +550,9 @@ export const detectVideo = (
         }
       },
       alertFunctions,
-      sensitivity
+      sensitivity,
+      voiceModes,
+      getEnglishFromClassId
     );
   };
 
