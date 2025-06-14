@@ -8,6 +8,8 @@ import { detect, detectVideo } from "@/utils/detect";
 import useLoadModel from "@/hooks/useLoadModel";
 import { useRuntime } from "@/contexts/RuntimeContext";
 import { useNavigate } from "react-router";
+import { useAlerts } from "@/hooks/useAlerts.js";
+import { useRef, useEffect } from "react";
 
 const Home = () => {
   const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
@@ -20,7 +22,9 @@ const Home = () => {
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
-    sensitivity
+    sensitivity,
+    voiceModes,
+    getClassIdFromName
   } = useAlerts();
 
   // Create alert functions object to pass to detect functions
@@ -69,12 +73,12 @@ const Home = () => {
 
   // Function to restart detection for active videos
   const restartActiveDetection = () => {
-    console.log('🔄 Restarting detection with new runtime/model');
+    
     const maxFps = getCurrentFpsLimit();
     
     // Check if video elements are playing and restart detection
     if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
-      console.log('📹 Restarting video detection');
+      
       detectVideo(
         videoRef.current,
         model,
@@ -83,12 +87,14 @@ const Home = () => {
         null,
         alertFunctions,
         sensitivity,
-        maxFps
+        maxFps,
+        voiceModes,
+        getClassIdFromName
       );
     }
     
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
-      console.log('📷 Restarting camera detection');
+      
       detectVideo(
         cameraRef.current,
         model,
@@ -97,7 +103,9 @@ const Home = () => {
         null,
         alertFunctions,
         sensitivity,
-        maxFps
+        maxFps,
+        voiceModes,
+        getClassIdFromName
       );
     }
   };
@@ -109,7 +117,7 @@ const Home = () => {
   // Restart detection when model changes (due to runtime switch or model change)
   useEffect(() => {
     if (model.net && !loading.loading) {
-      console.log(`🎯 Model ready with runtime: ${runtime}`);
+
       // Small delay to ensure model is fully loaded and ready
       setTimeout(restartActiveDetection, 100);
     }
@@ -139,7 +147,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity)}
+              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getClassIdFromName)}
             />
             {/* Upload Video Canvas */}
             <video
@@ -164,7 +172,9 @@ const Home = () => {
                   null,
                   alertFunctions,
                   sensitivity,
-                  maxFps
+                  maxFps,
+                  voiceModes,
+                  getClassIdFromName
                 );
               }}
             />
@@ -191,7 +201,9 @@ const Home = () => {
                   null,
                   alertFunctions,
                   sensitivity,
-                  maxFps
+                  maxFps,
+                  voiceModes,
+                  getClassIdFromName
                 );
               }}
             />

@@ -29,7 +29,7 @@ window.addEventListener('unhandledrejection', (event) => {
   if (event.reason?.message?.includes('Failed to fetch') || 
       event.reason?.message?.includes('Load failed') ||
       event.reason?.message?.includes('The operation was aborted')) {
-    console.log('🛡️ Suppressing network/abort error during fast refresh');
+    
     event.preventDefault();
   }
 });

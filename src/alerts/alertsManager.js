@@ -13,7 +13,9 @@ export const alertsOnFrame = (
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    isUserOnMove
+    isUserOnMove,
+    voiceModes = {},
+    getClassIdFromName = null
 ) => {
     renderBoxes(
       canvasRef,
@@ -46,7 +48,9 @@ export const alertsOnFrame = (
         labels,
         isUserEnabledForVoice,
         isUserEnabledForRoi,
-        isUserEnabledForFocus
+        isUserEnabledForFocus,
+        voiceModes,
+        getClassIdFromName
       );
     }
 };

@@ -28,7 +28,7 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
       isMountedRef.current = false;
       // Cleanup on unmount
       if (currentModelRef.current) {
-        console.log('🧹 Cleaning up model on unmount');
+
         try {
           currentModelRef.current.dispose();
         } catch (error) {
@@ -42,25 +42,21 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
   useEffect(() => {
     // Don't load model while backend is changing
     if (isChangingBackend) {
-      console.log('⏸️ Skipping model load - backend is changing');
       return;
     }
 
     // Prevent concurrent loading attempts
     if (isLoadingRef.current) {
-      console.log('⏸️ Skipping model load - already loading');
       return;
     }
     
     const loadModel = async () => {
       // Early exit if component unmounted
       if (!isMountedRef.current) {
-        console.log('⏸️ Component unmounted, canceling model load');
         return;
       }
 
       isLoadingRef.current = true;
-      console.log(`🚀 Starting model load: ${modelName} on ${runtime} backend`);
       
       // Only update loading state if component is still mounted
       if (isMountedRef.current) {
@@ -68,23 +64,18 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
       }
       
       try {
-        console.log('🔄 Waiting for TensorFlow.js to be ready...');
         await tf.ready();
         
         // Check if component is still mounted after async operation
         if (!isMountedRef.current) {
-          console.log('⏸️ Component unmounted during tf.ready()');
           return;
         }
-        
-        console.log(`✅ TensorFlow.js ready with backend: ${tf.getBackend()}`);
         
         const loadStartTime = performance.now();
         const modelUrl = `${modelName}_web_model/model.json`;
         const fullUrl = window.location.origin + '/' + modelUrl;
         
-        console.log(`📥 Loading model from: ${modelUrl}`);
-        console.log(`🌐 Full URL: ${fullUrl}`);
+
         
         // Check if model file exists first
         try {
@@ -92,7 +83,7 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
           if (!response.ok) {
             throw new Error(`Model file not found: ${response.status} ${response.statusText}`);
           }
-          console.log('✅ Model file exists and is accessible');
+
         } catch (fetchError) {
           console.error('❌ Failed to check model file:', fetchError);
           throw new Error(`Model file check failed: ${fetchError.message}`);
@@ -100,13 +91,11 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
 
         // Check if component is still mounted before proceeding
         if (!isMountedRef.current) {
-          console.log('⏸️ Component unmounted during file check');
           return;
         }
         
         // Dispose previous model if it exists
         if (currentModelRef.current) {
-          console.log('🧹 Disposing previous model');
           try {
             currentModelRef.current.dispose();
           } catch (error) {
@@ -120,14 +109,12 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
             // Only update progress if component is still mounted
             if (isMountedRef.current) {
               setLoading({ loading: true, progress: fractions });
-              console.log(`📊 Model loading progress: ${(fractions * 100).toFixed(1)}%`);
             }
           },
         });
         
         // Check if component is still mounted after model loading
         if (!isMountedRef.current) {
-          console.log('⏸️ Component unmounted during model loading, disposing loaded model');
           if (net) {
             try {
               net.dispose();
@@ -142,8 +129,7 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
           throw new Error('Model loading returned null');
         }
         
-        console.log(`🔥 Warming up model on ${tf.getBackend()} backend...`);
-        console.log(`📐 Model input shape: [${net.inputs[0].shape.join(', ')}]`);
+
         
         // warming up המודל
         const dummyInput = tf.ones(net.inputs[0].shape);
@@ -154,7 +140,6 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
         
         // Check if component is still mounted before setting final state
         if (!isMountedRef.current) {
-          console.log('⏸️ Component unmounted during warmup, cleaning up');
           tf.dispose([warmupResults, dummyInput, net]);
           return;
         }
@@ -175,39 +160,10 @@ const useLoadModel = (initialModelName = "roadxpert_x1") => {
 
         tf.dispose([warmupResults, dummyInput]);
         
-        // Enhanced success logging
-        console.group(`✅ Model Loaded Successfully`);
-        console.log(`🧠 Model: ${modelName}`);
-        console.log(`⚙️ Backend: ${tf.getBackend()}`);
-        console.log(`📐 Input Shape: [${net.inputs[0].shape.join(', ')}]`);
-        console.log(`⏱️ Total Load Time: ${totalLoadTime}ms`);
-        console.log(`🔥 Warmup Time: ${warmupTime}ms`);
-        console.log(`📊 Memory After Load:`, tf.memory());
-        console.groupEnd();
-        
       } catch (error) {
         // Only log error if component is still mounted
         if (isMountedRef.current) {
-          console.group(`❌ Model Load Failed`);
-          console.error(`🧠 Model: ${modelName}`);
-          console.error(`⚙️ Backend: ${tf.getBackend()}`);
-          console.error(`🌐 Runtime: ${runtime}`);
-          console.error(`🔄 Backend Changing: ${isChangingBackend}`);
-          console.error(`💥 Error:`, error);
-          
-          // Additional debugging info
-          if (error.message.includes('fetch')) {
-            console.error('🌐 This appears to be a network/file access error');
-            console.error('🔍 Check that the model files exist in the public directory');
-            console.error('🔍 Check browser network tab for failed requests');
-          }
-          
-          if (error.message.includes('backend')) {
-            console.error('⚙️ This appears to be a backend initialization error');
-            console.error('🔍 Try switching between different performance modes');
-          }
-          
-          console.groupEnd();
+          console.error(`Model load failed (${modelName}):`, error);
           
           setLoading({ loading: false, progress: 0 });
           

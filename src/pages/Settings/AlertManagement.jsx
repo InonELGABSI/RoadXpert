@@ -201,24 +201,10 @@ export default function AlertManagement() {
             const history = JSON.parse(
               localStorage.getItem("fpsHistory") || "[]"
             );
-            console.log("🔍 Loading FPS history from localStorage:", history);
-
-            // Debug: Show what we're comparing
-            console.log(`🔍 Comparing runtime values:`);
-            console.log(`  - RuntimeContext.runtime: "${runtime}"`);
-            console.log(`  - tf.getBackend(): "${tf.getBackend()}"`);
-            if (history.length > 0) {
-              console.log(`  - Sample entry.runtime: "${history[0].runtime}"`);
-            }
-
             // Use tf.getBackend() for filtering since that's what was used when saving
             const currentBackend = tf.getBackend();
             const currentRuntimeHistory = history.filter(
               (entry) => entry.runtime === currentBackend
-            );
-            console.log(
-              `🎯 Filtered history for backend ${currentBackend}:`,
-              currentRuntimeHistory
             );
 
             if (currentRuntimeHistory.length > 0) {
@@ -233,11 +219,7 @@ export default function AlertManagement() {
                   0
                 ) / currentRuntimeHistory.length;
 
-              console.log(
-                `📊 Calculated averages - FPS: ${avgFps.toFixed(
-                  2
-                )}, Frame Time: ${avgFrameTime.toFixed(2)}`
-              );
+
 
               setPerformanceData({
                 fps: avgFps.toFixed(2),
@@ -248,9 +230,6 @@ export default function AlertManagement() {
                 isHistorical: true,
               });
             } else {
-              console.log(
-                `⚠️ No FPS history found for backend: ${currentBackend}`
-              );
               setPerformanceData((prev) => ({
                 ...prev,
                 isActive: false,
@@ -296,21 +275,11 @@ export default function AlertManagement() {
       if (!isInitialized && runtime) {
         // First, check what runtime is actually running
         const actualBackend = tf.getBackend();
-        console.log(
-          `🔍 Initialization Check - Context Runtime: ${runtime}, Actual Backend: ${actualBackend}`
-        );
-
         // Check if RuntimeContext is out of sync with actual backend
         if (runtime !== actualBackend) {
-          console.log(
-            `⚠️ RuntimeContext mismatch detected! Context: ${runtime}, Actual: ${actualBackend}`
-          );
-          console.log(`🔄 Syncing RuntimeContext to match actual backend...`);
-
           // Update RuntimeContext to match actual backend
           try {
             await switchRuntime(actualBackend);
-            console.log(`✅ RuntimeContext synced to: ${actualBackend}`);
           } catch (error) {
             console.warn(`❌ Failed to sync RuntimeContext:`, error);
           }
@@ -335,23 +304,11 @@ export default function AlertManagement() {
           // Check if the saved level matches the actual runtime
           if (savedLevelRuntime === actualBackend) {
             // Perfect match - use the saved preference
-            console.log(
-              `✅ Saved performance level matches actual runtime: ${savedPerformanceLevel} (${actualBackend})`
-            );
             setModelPerformance(savedPerformanceLevel);
           } else {
             // Mismatch - the system fell back to a different runtime
-            console.log(`⚠️ Runtime mismatch detected!`);
-            console.log(
-              `   Saved: ${savedPerformanceLevel} (${savedLevelRuntime})`
-            );
-            console.log(`   Actual: ${actualMatchingLevel} (${actualBackend})`);
-
             if (actualMatchingLevel) {
               // Update to match actual runtime
-              console.log(
-                `🔄 Updating UI to match actual runtime: ${actualMatchingLevel}`
-              );
               setModelPerformance(actualMatchingLevel);
               localStorage.setItem(
                 "modelPerformanceLevel",
@@ -361,9 +318,6 @@ export default function AlertManagement() {
           }
         } else if (actualMatchingLevel) {
           // No saved preference, set based on actual runtime
-          console.log(
-            `🔄 No saved preference, setting based on actual runtime: ${actualMatchingLevel}`
-          );
           setModelPerformance(actualMatchingLevel);
           localStorage.setItem("modelPerformanceLevel", actualMatchingLevel);
         }
@@ -377,37 +331,15 @@ export default function AlertManagement() {
 
   // Handle performance level change
   const handlePerformanceChange = async (newPerformance) => {
-    if (newPerformance === "unlimited") {
-      console.log(
-        "🚀 Ultimate performance mode selected! Currently uses same GPU processing as Amazing. Enhanced features coming soon!"
-      );
-      // Allow it to continue and use webgl like Amazing
-    }
-
     const targetRuntime = performanceLevels[newPerformance].runtime;
-    const currentLevel = performanceLevels[modelPerformance]?.label;
-    const newLevel = performanceLevels[newPerformance]?.label;
-
-    console.log(`🎯 Performance Level Change: ${currentLevel} → ${newLevel}`);
-    console.log(`⚙️ Runtime Backend: ${runtime} → ${targetRuntime}`);
 
     setModelPerformance(newPerformance);
 
     // Save the performance level selection to localStorage
     localStorage.setItem("modelPerformanceLevel", newPerformance);
-    console.log(
-      `💾 Saved performance level to localStorage: ${newPerformance}`
-    );
 
     if (targetRuntime !== runtime) {
-      console.log(
-        `🔄 Switching backend from ${runtime} to ${targetRuntime}...`
-      );
       await switchRuntime(targetRuntime);
-    } else {
-      console.log(
-        `✅ Performance level updated (backend unchanged: ${runtime})`
-      );
     }
   };
 
@@ -429,9 +361,6 @@ export default function AlertManagement() {
   const isAlertEnabled = (detectionClass, alertType) => {
     const alertKey = `${detectionClass.id}-${alertType.id}`;
     const isEnabled = alerts[alertKey] === true;
-
-    // Log the current state for debugging
-    console.log(`🔍 Checking alert state: ${alertKey} = ${isEnabled}`);
 
     return isEnabled;
   };

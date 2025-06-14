@@ -32,7 +32,7 @@ const RuntimeSelector = ({ compact = false, showDebugInfo = false }) => {
   }, [runtime]);
 
   const handleRuntimeChange = (newRuntime) => {
-    console.log(`🎯 User requested runtime change to: ${newRuntime}`);
+
     switchRuntime(newRuntime);
   };
 

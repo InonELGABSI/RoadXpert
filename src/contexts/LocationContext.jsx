@@ -43,13 +43,8 @@ export const LocationProvider = ({ children }) => {
     
     setIsMovementTrackingEnabled(shouldEnableTracking);
     
-    console.log('📍 Location settings loaded:', { 
-      movementTracking: shouldEnableTracking 
-    });
-
     // Log GPS availability and potential issues
     if ('geolocation' in navigator) {
-      console.log('✅ GPS API available');
       
       // Detect potential incognito mode or restrictive settings
       const detectIncognito = async () => {
@@ -60,13 +55,13 @@ export const LocationProvider = ({ children }) => {
             console.warn('🔒 Incognito/Private browsing detected - location access may be restricted');
           }
         } catch (error) {
-          console.log('🔍 Incognito detection not available');
+          // Incognito detection not available
         }
       };
       
       detectIncognito();
     } else {
-      console.log('❌ GPS API not available');
+      console.warn('GPS not supported in this browser');
       setLocationError('Geolocation not supported in this browser');
     }
   }, []);
@@ -130,7 +125,7 @@ export const LocationProvider = ({ children }) => {
         speedChip.style.display = 'flex';
       }
       
-      console.log(`📱 Speed chip updated: ${speed.toFixed(1)} km/h, Moving: ${moving}`);
+
       
       // Clear pending update
       if (pendingSpeedUpdateRef.current) {
@@ -140,7 +135,7 @@ export const LocationProvider = ({ children }) => {
       
       return true; // Success
     } else {
-      console.log(`❌ Speed chip elements not found, will retry...`);
+
       return false; // Failed
     }
   }, []);
@@ -170,7 +165,7 @@ export const LocationProvider = ({ children }) => {
         pendingSpeedUpdateRef.current = null;
       } else if (attempts >= maxAttempts) {
         // Give up after max attempts
-        console.log(`❌ Speed chip update failed after ${maxAttempts} attempts`);
+
         clearInterval(pendingSpeedUpdateRef.current);
         pendingSpeedUpdateRef.current = null;
       }
@@ -189,11 +184,8 @@ export const LocationProvider = ({ children }) => {
 
     const { speed, accuracy, latitude, longitude } = position.coords;
     
-    console.log(`📡 Raw GPS reading: Speed: ${(speed * 3.6)?.toFixed(1)} km/h, Accuracy: ${accuracy?.toFixed(0)}m`);
-    
     // Filter out very inaccurate readings, but be more lenient
     if (accuracy > ACCURACY_THRESHOLD) {
-      console.log(`🎯 Ignoring inaccurate GPS reading: ${accuracy.toFixed(0)}m (threshold: ${ACCURACY_THRESHOLD}m)`);
       return;
     }
     
@@ -223,16 +215,12 @@ export const LocationProvider = ({ children }) => {
       window.updateLocationSpeed(smoothedSpeed, moving);
     }
     
-    console.log(`🚗 Processed: Speed: ${smoothedSpeed.toFixed(1)} km/h, Moving: ${moving}, Accuracy: ${accuracy?.toFixed(0)}m, Lat: ${latitude?.toFixed(6)}, Lng: ${longitude?.toFixed(6)}`);
+
   }, [calculateSmoothedSpeed, startSpeedChipRetry]);
 
   // GPS error handler
   const handlePositionError = useCallback(async (error) => {
-    console.error('📍 GPS Error Details:', {
-      message: error.message,
-      code: error.code,
-      timestamp: new Date().toISOString()
-    });
+    console.error('GPS Error:', error.message);
     
     // Check browser compatibility
     const browserInfo = {
@@ -242,13 +230,13 @@ export const LocationProvider = ({ children }) => {
       hasGeolocation: 'geolocation' in navigator,
       hasPermissions: 'permissions' in navigator
     };
-    console.log('📍 Browser Information:', browserInfo);
+
     
     // Check permissions if available
     if ('permissions' in navigator) {
       try {
         const result = await navigator.permissions.query({ name: 'geolocation' });
-        console.log('📍 Geolocation Permission Status:', result.state);
+
         
         // If permission is prompt, update UI to show waiting for permission
         if (result.state === 'prompt') {
@@ -274,7 +262,7 @@ export const LocationProvider = ({ children }) => {
     let isIncognito = false;
     try {
       isIncognito = await detectIncognitoMode();
-      console.log('📍 Incognito Mode:', isIncognito);
+
     } catch (e) {
       console.error('📍 Failed to detect incognito mode:', e);
     }
@@ -335,7 +323,7 @@ export const LocationProvider = ({ children }) => {
     
     // If permission denied, try to guide user
     if (error.code === 1) {
-      console.log('📍 Providing guidance for enabling location access...');
+  
       // Add browser-specific instructions
       const isChrome = navigator.userAgent.includes('Chrome');
       const isSafari = navigator.userAgent.includes('Safari') && !navigator.userAgent.includes('Chrome');
@@ -350,7 +338,7 @@ export const LocationProvider = ({ children }) => {
         instructions += '\n1. Click the shield/lock icon in the address bar\n2. Allow location access\n3. Refresh the page';
       }
       
-      console.log('📍 Browser-specific instructions:', instructions);
+
     }
   }, [detectIncognitoMode]);
 
@@ -360,12 +348,12 @@ export const LocationProvider = ({ children }) => {
       const isVisible = !document.hidden;
       isTabActiveRef.current = isVisible;
       
-      console.log(`👁️ Tab visibility changed: ${isVisible ? 'visible' : 'hidden'}`);
+
       
       if (isMovementTrackingEnabled) {
         if (isVisible) {
           // Tab became visible - restart GPS tracking after a short delay
-          console.log('🔄 Tab became active, restarting GPS tracking...');
+
           setTimeout(() => {
             if (isTabActiveRef.current && isMovementTrackingEnabled) {
               startLocationTracking();
@@ -373,7 +361,7 @@ export const LocationProvider = ({ children }) => {
           }, 1000); // 1 second delay to allow browser to fully activate
         } else {
           // Tab became hidden - pause GPS tracking to save battery
-          console.log('⏸️ Tab became inactive, pausing GPS tracking...');
+          
           if (watchIdRef.current) {
             navigator.geolocation.clearWatch(watchIdRef.current);
             watchIdRef.current = null;
@@ -397,15 +385,14 @@ export const LocationProvider = ({ children }) => {
   const startLocationTracking = useCallback(() => {
     // Prevent multiple simultaneous GPS initialization attempts
     if (isInitializingGpsRef.current) {
-      console.log('📍 GPS initialization already in progress, skipping...');
+
       return;
     }
 
     // Don't start tracking if tab is not active
-    if (!isTabActiveRef.current) {
-      console.log('⏸️ Tab not active, skipping GPS start');
-      return;
-    }
+          if (!isTabActiveRef.current) {
+        return;
+      }
 
     if (!('geolocation' in navigator)) {
       setLocationError('Geolocation not supported');
@@ -414,10 +401,10 @@ export const LocationProvider = ({ children }) => {
 
     // Set initialization flag
     isInitializingGpsRef.current = true;
-    console.log('📍 Starting GPS initialization...');
+    
 
     if (watchIdRef.current) {
-      console.log('🔄 Clearing existing GPS watch...');
+      
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
@@ -428,8 +415,7 @@ export const LocationProvider = ({ children }) => {
       gpsTimeoutRef.current = null;
     }
 
-    console.log('📍 Starting GPS tracking with high accuracy...');
-    console.log(`🎯 Settings: Accuracy threshold: ${ACCURACY_THRESHOLD}m, Update interval: ${UPDATE_INTERVAL}ms, Speed threshold: ${SPEED_THRESHOLD} km/h`);
+    
     
     // Show loading state in speed chip
     const speedValueElement = document.getElementById('speed-value');
@@ -478,12 +464,11 @@ export const LocationProvider = ({ children }) => {
     const retryGPS = (retryCount = 0, maxRetries = 1) => { // Reduced from 3 to 1 retry
       // Don't retry if tab is not active or if we're no longer initializing
       if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
-        console.log('⏸️ Tab not active or GPS init cancelled, aborting GPS retry');
         isInitializingGpsRef.current = false;
         return;
       }
 
-      console.log(`📍 Attempting GPS initialization (attempt ${retryCount + 1}/${maxRetries + 1})`);
+      
       
       const timeoutDuration = 8000; // Reduced to 8 seconds for faster response
       
@@ -491,7 +476,6 @@ export const LocationProvider = ({ children }) => {
         (position) => {
           // Check if tab is still active and we're still initializing
           if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
-            console.log('⏸️ Tab became inactive or GPS init cancelled during GPS init, aborting');
             isInitializingGpsRef.current = false;
             return;
           }
@@ -506,7 +490,7 @@ export const LocationProvider = ({ children }) => {
           isInitializingGpsRef.current = false;
 
           // Initial position received, start watching
-          console.log('📍 Initial GPS position received:', position);
+
           
           // Update UI immediately with initial position
           handlePositionUpdate(position);
@@ -531,21 +515,20 @@ export const LocationProvider = ({ children }) => {
             }
           );
           
-          console.log('📍 GPS watch started with ID:', watchIdRef.current);
+          
         },
         (error) => {
           console.error('📍 Initial GPS position error:', error);
           
           // Don't retry if tab is not active or we're no longer initializing
           if (!isTabActiveRef.current || !isInitializingGpsRef.current) {
-            console.log('⏸️ Tab not active or GPS init cancelled, not retrying GPS error');
             isInitializingGpsRef.current = false;
             return;
           }
 
           // If timeout and we haven't exceeded max retries, try again
           if (error.code === 3 && retryCount < maxRetries) {
-            console.log(`📍 GPS timeout, retrying... (${retryCount + 1}/${maxRetries})`);
+
             setTimeout(() => {
               if (isTabActiveRef.current && isInitializingGpsRef.current) { // Check if still active before retrying
                 retryGPS(retryCount + 1, maxRetries);
@@ -584,7 +567,7 @@ export const LocationProvider = ({ children }) => {
 
   // Stop location tracking
   const stopLocationTracking = useCallback(() => {
-    console.log('📍 Stopping GPS tracking...');
+
     
     // Clear initialization flag
     isInitializingGpsRef.current = false;
@@ -592,7 +575,7 @@ export const LocationProvider = ({ children }) => {
     if (watchIdRef.current) {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
-      console.log('📍 GPS tracking stopped');
+
     }
     
     // Clear GPS timeout
@@ -631,7 +614,7 @@ export const LocationProvider = ({ children }) => {
       stopLocationTracking();
     }
     
-    console.log(`📍 Location tracking ${enabled ? 'enabled' : 'disabled'}`);
+
   }, []);
 
   // Toggle movement tracking
@@ -645,7 +628,7 @@ export const LocationProvider = ({ children }) => {
       stopLocationTracking();
     }
     
-    console.log(`🚗 Movement tracking ${enabled ? 'enabled' : 'disabled'}`);
+
   }, []);
 
   // Effect to manage location tracking based on settings
@@ -653,12 +636,11 @@ export const LocationProvider = ({ children }) => {
     // Debounce the GPS start/stop to prevent rapid successive calls during navigation
     const timeoutId = setTimeout(() => {
       if (isMovementTrackingEnabled) {
-        console.log('🚗 Movement tracking enabled, starting GPS...');
+
         startLocationTracking();
-      } else {
-        console.log('🚗 Movement tracking disabled, stopping GPS...');
-        stopLocationTracking();
-      }
+              } else {
+          stopLocationTracking();
+        }
     }, 100); // 100ms debounce
 
     // Cleanup on unmount
@@ -679,7 +661,7 @@ export const LocationProvider = ({ children }) => {
   const triggerSpeedChipUpdate = useCallback(() => {
     if (lastGpsDataRef.current) {
       const { speed, moving } = lastGpsDataRef.current;
-      console.log(`🔄 Triggering speed chip update: ${speed.toFixed(1)} km/h, Moving: ${moving}`);
+  
       startSpeedChipRetry(speed, moving);
     }
   }, [startSpeedChipRetry]);
