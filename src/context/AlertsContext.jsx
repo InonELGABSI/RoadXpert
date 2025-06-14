@@ -1,19 +1,92 @@
 import React, { createContext, useState, useCallback, useEffect } from "react";
-import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
+import {
+  setFocusDuration as updateTimeoutManagerFocusDuration,
+  setGlobalAlertTimeout,
+} from "@/alerts/timeoutManager";
 import { useLocation } from "@/contexts/LocationContext";
 
 // Detection classes data
 export const detectionClasses = [
-  { id: 1, name: "Person", icon: "👤", color: "bg-blue-100 text-blue-800", hebrewName: "בן אדם", englishName: "person" },
-  { id: 2, name: "Car", icon: "🚗", color: "bg-green-100 text-green-800", hebrewName: "מכונית", englishName: "car" },
-  { id: 3, name: "Motorcycle", icon: "🏍️", color: "bg-yellow-100 text-yellow-800", hebrewName: "אופנוע", englishName: "motorcycle" },
-  { id: 4, name: "Bicycle", icon: "🚲", color: "bg-cyan-100 text-cyan-800", hebrewName: "אופניים", englishName: "bicycle" },
-  { id: 5, name: "Truck", icon: "🚚", color: "bg-purple-100 text-purple-800", hebrewName: "משאית", englishName: "truck" },
-  { id: 6, name: "Bus", icon: "🚌", color: "bg-pink-100 text-pink-800", hebrewName: "אוטובוס", englishName: "bus" },
-  { id: 7, name: "Traffic Light Red", icon: "🔴", color: "bg-red-100 text-red-800", hebrewName: "רמזור אדום", englishName: "traffic light red" },
-  { id: 8, name: "Traffic Light Green", icon: "🟢", color: "bg-green-100 text-green-800", hebrewName: "רמזור ירוק", englishName: "traffic light green" },
-  { id: 9, name: "Traffic Light NA", icon: "⚪", color: "bg-gray-100 text-gray-800", hebrewName: "רמזור לא זמין", englishName: "traffic light na" },
-  { id: 10, name: "Pothole", icon: "🕳️", color: "bg-indigo-100 text-indigo-800", hebrewName: "בור", englishName: "pothole" },
+  {
+    id: 1,
+    name: "Person",
+    icon: "👤",
+    color: "bg-blue-100 text-blue-800",
+    hebrewName: "בן אדם",
+    englishName: "person",
+  },
+  {
+    id: 2,
+    name: "Car",
+    icon: "🚗",
+    color: "bg-green-100 text-green-800",
+    hebrewName: "מכונית",
+    englishName: "car",
+  },
+  {
+    id: 3,
+    name: "Motorcycle",
+    icon: "🏍️",
+    color: "bg-yellow-100 text-yellow-800",
+    hebrewName: "אופנוע",
+    englishName: "motorcycle",
+  },
+  {
+    id: 4,
+    name: "Bicycle",
+    icon: "🚲",
+    color: "bg-cyan-100 text-cyan-800",
+    hebrewName: "אופניים",
+    englishName: "bicycle",
+  },
+  {
+    id: 5,
+    name: "Truck",
+    icon: "🚚",
+    color: "bg-purple-100 text-purple-800",
+    hebrewName: "משאית",
+    englishName: "truck",
+  },
+  {
+    id: 6,
+    name: "Bus",
+    icon: "🚌",
+    color: "bg-pink-100 text-pink-800",
+    hebrewName: "אוטובוס",
+    englishName: "bus",
+  },
+  {
+    id: 7,
+    name: "Traffic Light Red",
+    icon: "🔴",
+    color: "bg-red-100 text-red-800",
+    hebrewName: "רמזור אדום",
+    englishName: "traffic light red",
+  },
+  {
+    id: 8,
+    name: "Traffic Light Green",
+    icon: "🟢",
+    color: "bg-green-100 text-green-800",
+    hebrewName: "רמזור ירוק",
+    englishName: "traffic light green",
+  },
+  {
+    id: 9,
+    name: "Traffic Light NA",
+    icon: "⚪",
+    color: "bg-gray-100 text-gray-800",
+    hebrewName: "רמזור לא זמין",
+    englishName: "traffic light na",
+  },
+  {
+    id: 10,
+    name: "Pothole",
+    icon: "🕳️",
+    color: "bg-indigo-100 text-indigo-800",
+    hebrewName: "בור",
+    englishName: "pothole",
+  },
 ];
 
 // Alert types
@@ -26,14 +99,14 @@ export const alertTypes = [
   },
   {
     id: "voice",
-    name: "Voice Alert", 
+    name: "Voice Alert",
     icon: "Volume2",
     description: "Audio notification",
   },
   {
     id: "focus",
     name: "Focus Alert",
-    icon: "Target", 
+    icon: "Target",
     description: "Camera focus tracking",
   },
 ];
@@ -41,14 +114,21 @@ export const alertTypes = [
 // Default enabled classes for each alert type - using exact names from labels.json
 // roadxpert_x1 model names
 const defaultBoxClasses = [
-  "person", "car", "bicycle", "motorcycle", "bus", "truck", "traffic light red", "traffic light green", "traffic light na","pothole"
+  "person",
+  "car",
+  "bicycle",
+  "motorcycle",
+  "bus",
+  "truck",
+  "traffic light red",
+  "traffic light green",
+  "traffic light na",
+  "pothole",
 ];
 
-const defaultFocusClasses = [
-];
+const defaultFocusClasses = [];
 
-const defaultVoiceClasses = [
-];
+const defaultVoiceClasses = [];
 
 // Create name mapping for lookups - support both Hebrew and English
 const hebrewToIdMap = {};
@@ -56,7 +136,7 @@ const englishToIdMap = {};
 const idToHebrewMap = {};
 const idToEnglishMap = {};
 
-detectionClasses.forEach(cls => {
+detectionClasses.forEach((cls) => {
   hebrewToIdMap[cls.hebrewName] = cls.id;
   englishToIdMap[cls.englishName] = cls.id;
   idToHebrewMap[cls.id] = cls.hebrewName;
@@ -69,13 +149,14 @@ export { AlertsContext }; // Export the context itself
 
 // LocalStorage utility functions
 const STORAGE_KEYS = {
-  ALERTS: 'alertsConfig',
-  ROI: 'regionOfInterest', 
-  ROI_VISIBILITY: 'roiVisibility',
-  SENSITIVITY: 'alertsSensitivity',
-  FOCUS_DURATION: 'alertsFocusDuration',
-  USER_ON_MOVE: 'alertsUserOnMove',
-  ALERT_TIMEOUT: 'alertTimeout' // Unified timeout for all alert types
+  ALERTS: "alertsConfig",
+  ROI: "regionOfInterest",
+  ROI_VISIBILITY: "roiVisibility",
+  SENSITIVITY: "alertsSensitivity",
+  FOCUS_DURATION: "alertsFocusDuration",
+  USER_ON_MOVE: "alertsUserOnMove",
+  ALERT_TIMEOUT: "alertTimeout", // Unified timeout for all alert types
+  VOICE_MODES: "alertsVoiceModes",
 };
 
 const saveToStorage = (key, value) => {
@@ -103,94 +184,98 @@ export const AlertsProvider = ({ children }) => {
   // Initialize with defaults based on the original userState.js behavior
   const getInitialAlerts = () => {
     const initialAlerts = {};
-    
+
     // Set default box alerts (enabled by default for specific classes)
-    detectionClasses.forEach(cls => {
+    detectionClasses.forEach((cls) => {
       if (defaultBoxClasses.includes(cls.englishName)) {
         initialAlerts[`${cls.id}-box`] = true;
       }
     });
-    
+
     return initialAlerts;
   };
 
   const getInitialRoi = () => {
     const initialRoi = {};
-    
+
     // Default all ROI to enabled
-    detectionClasses.forEach(cls => {
+    detectionClasses.forEach((cls) => {
       initialRoi[cls.id] = true;
     });
-    
+
     return initialRoi;
   };
 
   // Region of Interest state - default all to enabled
-  const [regionOfInterest, setRegionOfInterest] = useState(() => 
+  const [regionOfInterest, setRegionOfInterest] = useState(() =>
     loadFromStorage(STORAGE_KEYS.ROI, getInitialRoi())
   );
 
   // Alert configuration state - format: { "classId-alertType": boolean }
-  const [alerts, setAlerts] = useState(() => 
+  const [alerts, setAlerts] = useState(() =>
     loadFromStorage(STORAGE_KEYS.ALERTS, getInitialAlerts())
   );
 
+  const [voiceModes, setVoiceModes] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.VOICE_MODES, {})
+  );
+
   // User movement state
-  const [isUserOnMove, setIsUserOnMove] = useState(() => 
+  const [isUserOnMove, setIsUserOnMove] = useState(() =>
     loadFromStorage(STORAGE_KEYS.USER_ON_MOVE, true)
   );
 
   // Sensitivity state - controls model confidence threshold (0.2 to 0.9)
-  const [sensitivity, setSensitivity] = useState(() => 
+  const [sensitivity, setSensitivity] = useState(() =>
     loadFromStorage(STORAGE_KEYS.SENSITIVITY, 0.3)
   );
 
   // Focus duration state - controls how long focus highlight stays active
   // Values: 1 = 1 second, 2 = 2 seconds, 3 = 3 seconds, 4 = always on (full time)
-  const [focusDuration, setFocusDuration] = useState(() => 
+  const [focusDuration, setFocusDuration] = useState(() =>
     loadFromStorage(STORAGE_KEYS.FOCUS_DURATION, 1)
   );
 
   // ROI visibility state - controls whether ROI polygons are displayed on camera
-  const [roiVisibility, setRoiVisibility] = useState(() => 
+  const [roiVisibility, setRoiVisibility] = useState(() =>
     loadFromStorage(STORAGE_KEYS.ROI_VISIBILITY, true)
   );
 
   // Alert timeout settings - controls cooldown periods for voice and focus alerts
-  const [alertTimeout, setAlertTimeout] = useState(() => 
-    loadFromStorage(STORAGE_KEYS.ALERT_TIMEOUT, 10) // Default: 10 seconds
+  const [alertTimeout, setAlertTimeout] = useState(
+    () => loadFromStorage(STORAGE_KEYS.ALERT_TIMEOUT, 10) // Default: 10 seconds
   );
 
   // Auto-save to localStorage when state changes
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI, regionOfInterest);
-    console.log('💾 ROI settings saved to localStorage');
+    console.log("💾 ROI settings saved to localStorage");
   }, [regionOfInterest]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ALERTS, alerts);
-    console.log('💾 Alert settings saved to localStorage');
+    console.log("💾 Alert settings saved to localStorage");
   }, [alerts]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.USER_ON_MOVE, isUserOnMove);
-    console.log('💾 User movement setting saved to localStorage');
+    console.log("💾 User movement setting saved to localStorage");
   }, [isUserOnMove]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.SENSITIVITY, sensitivity);
-    console.log('💾 Sensitivity setting saved to localStorage');
+    console.log("💾 Sensitivity setting saved to localStorage");
   }, [sensitivity]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.FOCUS_DURATION, focusDuration);
-    console.log('💾 Focus duration setting saved to localStorage');
+    console.log("💾 Focus duration setting saved to localStorage");
   }, [focusDuration]);
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ROI_VISIBILITY, roiVisibility);
-    console.log('💾 ROI visibility setting saved to localStorage');
-    
+    console.log("💾 ROI visibility setting saved to localStorage");
+
     // Clear ROI rendering cache when visibility setting changes
     if (window.clearRoiCache) {
       window.clearRoiCache();
@@ -199,8 +284,13 @@ export const AlertsProvider = ({ children }) => {
 
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.ALERT_TIMEOUT, alertTimeout);
-    console.log('💾 Alert timeout setting saved to localStorage');
+    console.log("💾 Alert timeout setting saved to localStorage");
   }, [alertTimeout]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.VOICE_MODES, voiceModes);
+    console.log("💾 Voice modes saved to localStorage");
+  }, [voiceModes]);
 
   useEffect(() => {
     updateTimeoutManagerFocusDuration(focusDuration);
@@ -243,55 +333,84 @@ export const AlertsProvider = ({ children }) => {
   }, []);
 
   // Alert enablement checkers - Note: order matters for dependencies
-  
+
   // Define ROI checker first since box alerts depend on it
-  const isUserEnabledForRoi = useCallback((cls) => {
-    const classId = getClassIdFromName(cls);
-    if (!classId) return true; // Default to enabled if class not found
-    // Check if explicitly set, otherwise default to true
-    const roiKey = classId;
-    if (roiKey in regionOfInterest) {
-      return regionOfInterest[roiKey];
-    }
-    return true; // Default to enabled
-  }, [regionOfInterest, getClassIdFromName]);
+  const isUserEnabledForRoi = useCallback(
+    (cls) => {
+      const classId = getClassIdFromName(cls);
+      if (!classId) return true; // Default to enabled if class not found
+      // Check if explicitly set, otherwise default to true
+      const roiKey = classId;
+      if (roiKey in regionOfInterest) {
+        return regionOfInterest[roiKey];
+      }
+      return true; // Default to enabled
+    },
+    [regionOfInterest, getClassIdFromName]
+  );
 
-  const isUserEnabledForBox = useCallback((cls) => {
-    const classId = getClassIdFromName(cls);
-    
-    if (!classId) {
-      // Fallback to checking English name directly
-      const result = defaultBoxClasses.includes(cls);
-      return result;
-    }
-    // Check if explicitly set in alerts state, otherwise use default
-    const alertKey = `${classId}-box`;
-    if (alertKey in alerts) {
-      return alerts[alertKey];
-    }
-    // Default behavior: enabled for default classes
-    const defaultResult = defaultBoxClasses.includes(cls);
-    return defaultResult;
-  }, [alerts, getClassIdFromName]);
+  const isUserEnabledForBox = useCallback(
+    (cls) => {
+      const classId = getClassIdFromName(cls);
 
-  const isUserEnabledForFocus = useCallback((cls) => {
-    const classId = getClassIdFromName(cls);
-    const alertEnabled = classId ? alerts[`${classId}-focus`] === true : defaultFocusClasses.includes(cls);
-    
-    // Focus alerts only work when user is moving (from location context)
-    return alertEnabled && getLocationUserOnMove();
-  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
+      if (!classId) {
+        // Fallback to checking English name directly
+        const result = defaultBoxClasses.includes(cls);
+        return result;
+      }
+      // Check if explicitly set in alerts state, otherwise use default
+      const alertKey = `${classId}-box`;
+      if (alertKey in alerts) {
+        return alerts[alertKey];
+      }
+      // Default behavior: enabled for default classes
+      const defaultResult = defaultBoxClasses.includes(cls);
+      return defaultResult;
+    },
+    [alerts, getClassIdFromName]
+  );
 
-  const isUserEnabledForVoice = useCallback((cls) => {
+  const isUserEnabledForFocus = useCallback(
+    (cls) => {
+      const classId = getClassIdFromName(cls);
+      const alertEnabled = classId
+        ? alerts[`${classId}-focus`] === true
+        : defaultFocusClasses.includes(cls);
+
+      // Focus alerts only work when user is moving (from location context)
+      return alertEnabled && getLocationUserOnMove();
+    },
+    [alerts, getClassIdFromName, getLocationUserOnMove]
+  );
+
+  const isUserEnabledForVoice = useCallback(
+    (cls) => {
+      const classId = getClassIdFromName(cls);
+      const alertEnabled = classId
+        ? alerts[`${classId}-voice`] === true
+        : defaultVoiceClasses.includes(cls);
+
+      // Voice alerts only work when user is moving (from location context)
+      return alertEnabled && getLocationUserOnMove();
+    },
+    [alerts, getClassIdFromName, getLocationUserOnMove]
+  );
+
+  const isUserEnabledForVoiceDropDown = useCallback((cls) => {
     const classId = getClassIdFromName(cls);
-    const alertEnabled = classId ? alerts[`${classId}-voice`] === true : defaultVoiceClasses.includes(cls);
-    
+    const alertEnabled = classId
+      ? alerts[`${classId}-voice`] === true
+      : defaultVoiceClasses.includes(cls);
+
     // Voice alerts only work when user is moving (from location context)
-    return alertEnabled && getLocationUserOnMove();
-  }, [alerts, getClassIdFromName, getLocationUserOnMove]);
+    return alertEnabled;
+  });
 
   // User movement checker - now uses location context
-  const getUserOnMove = useCallback(() => getLocationUserOnMove(), [getLocationUserOnMove]);
+  const getUserOnMove = useCallback(
+    () => getLocationUserOnMove(),
+    [getLocationUserOnMove]
+  );
 
   // ROI management
   const handleRegionToggle = useCallback((classId) => {
@@ -299,7 +418,7 @@ export const AlertsProvider = ({ children }) => {
       ...prev,
       [classId]: !prev[classId],
     }));
-    
+
     // Clear ROI rendering cache when ROI settings change
     if (window.clearRoiCache) {
       window.clearRoiCache();
@@ -315,7 +434,7 @@ export const AlertsProvider = ({ children }) => {
       newState[cls.id] = !allEnabled;
     });
     setRegionOfInterest(newState);
-    
+
     // Clear ROI rendering cache when ROI settings change
     if (window.clearRoiCache) {
       window.clearRoiCache();
@@ -326,71 +445,95 @@ export const AlertsProvider = ({ children }) => {
   const handleAlertToggle = useCallback((classId, alertType) => {
     const alertKey = `${classId}-${alertType}`;
     console.log(`🔔 Toggling alert: ${alertKey}`);
-    
-    setAlerts(prev => {
+
+    setAlerts((prev) => {
       const newAlerts = { ...prev };
       newAlerts[alertKey] = !prev[alertKey];
-      
+
       // Log the change for debugging
       console.log(`Alert ${alertKey} changed to: ${newAlerts[alertKey]}`);
-      
+
       // Save to localStorage
       saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
-      
+
       return newAlerts;
     });
   }, []);
 
-  const setBoxEnabled = useCallback((label, enabled) => {
-    const classId = getClassIdFromName(label);
-    if (classId) {
-      const alertKey = `${classId}-box`;
-      setAlerts(prev => {
-        const newAlerts = { ...prev };
-        newAlerts[alertKey] = enabled;
-        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
-        return newAlerts;
-      });
-    }
-  }, [getClassIdFromName]);
+  const setBoxEnabled = useCallback(
+    (label, enabled) => {
+      const classId = getClassIdFromName(label);
+      if (classId) {
+        const alertKey = `${classId}-box`;
+        setAlerts((prev) => {
+          const newAlerts = { ...prev };
+          newAlerts[alertKey] = enabled;
+          saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+          return newAlerts;
+        });
+      }
+    },
+    [getClassIdFromName]
+  );
 
-  const setFocusEnabled = useCallback((label, enabled) => {
-    const classId = getClassIdFromName(label);
-    if (classId) {
-      const alertKey = `${classId}-focus`;
-      setAlerts(prev => {
-        const newAlerts = { ...prev };
-        newAlerts[alertKey] = enabled;
-        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
-        return newAlerts;
-      });
-    }
-  }, [getClassIdFromName]);
+  const setVoiceMode = useCallback((classId, mode) => {
+    setVoiceModes((prev) => {
+      const updated = { ...prev, [classId]: mode };
+      saveToStorage(STORAGE_KEYS.VOICE_MODES, updated);
+      return updated;
+    });
+  }, []);
 
-  const setVoiceEnabled = useCallback((label, enabled) => {
-    const classId = getClassIdFromName(label);
-    if (classId) {
-      const alertKey = `${classId}-voice`;
-      setAlerts(prev => {
-        const newAlerts = { ...prev };
-        newAlerts[alertKey] = enabled;
-        saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
-        return newAlerts;
-      });
-    }
-  }, [getClassIdFromName]);
+  const setFocusEnabled = useCallback(
+    (label, enabled) => {
+      const classId = getClassIdFromName(label);
+      if (classId) {
+        const alertKey = `${classId}-focus`;
+        setAlerts((prev) => {
+          const newAlerts = { ...prev };
+          newAlerts[alertKey] = enabled;
+          saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+          return newAlerts;
+        });
+      }
+    },
+    [getClassIdFromName]
+  );
 
-  const setRoiEnabled = useCallback((label, enabled) => {
-    const classId = getClassIdFromName(label);
-    if (classId) {
-      handleRegionToggle(classId);
-    }
-  }, [getClassIdFromName, handleRegionToggle]);
+  const setVoiceEnabled = useCallback(
+    (label, enabled) => {
+      const classId = getClassIdFromName(label);
+      if (classId) {
+        const alertKey = `${classId}-voice`;
+        setAlerts((prev) => {
+          const newAlerts = { ...prev };
+          newAlerts[alertKey] = enabled;
+          saveToStorage(STORAGE_KEYS.ALERTS, newAlerts);
+          return newAlerts;
+        });
+      }
+    },
+    [getClassIdFromName]
+  );
+
+  const setRoiEnabled = useCallback(
+    (label, enabled) => {
+      const classId = getClassIdFromName(label);
+      if (classId) {
+        handleRegionToggle(classId);
+      }
+    },
+    [getClassIdFromName, handleRegionToggle]
+  );
 
   // Helper: Get active alerts count for a class
-  const getActiveAlertsCount = useCallback((classId) => {
-    return alertTypes.filter((type) => alerts[`${classId}-${type.id}`]).length;
-  }, [alerts]);
+  const getActiveAlertsCount = useCallback(
+    (classId) => {
+      return alertTypes.filter((type) => alerts[`${classId}-${type.id}`])
+        .length;
+    },
+    [alerts]
+  );
 
   // Helper: Get total active alerts count
   const getTotalActiveAlertsCount = useCallback(() => {
@@ -404,9 +547,8 @@ export const AlertsProvider = ({ children }) => {
 
   // Helper: Get configured classes count
   const getConfiguredClassesCount = useCallback(() => {
-    return detectionClasses.filter(
-      (cls) => getActiveAlertsCount(cls.id) > 0
-    ).length;
+    return detectionClasses.filter((cls) => getActiveAlertsCount(cls.id) > 0)
+      .length;
   }, [getActiveAlertsCount]);
 
   return (
@@ -415,7 +557,10 @@ export const AlertsProvider = ({ children }) => {
         // Data
         detectionClasses,
         alertTypes,
-        
+
+        voiceModes,
+        setVoiceMode,
+
         // State
         regionOfInterest,
         setRegionOfInterest,
@@ -431,27 +576,28 @@ export const AlertsProvider = ({ children }) => {
         setRoiVisibility,
         alertTimeout,
         setAlertTimeout,
-        
+
         // Alert enablement checkers (for render functions)
         isUserEnabledForBox,
         isUserEnabledForFocus,
         isUserEnabledForVoice,
+        isUserEnabledForVoiceDropDown,
         isUserEnabledForRoi,
         getUserOnMove,
-        
+
         // Legacy setters (for backward compatibility)
         setBoxEnabled,
         setFocusEnabled,
         setVoiceEnabled,
         setRoiEnabled,
-        
+
         // ROI management
         handleRegionToggle,
         toggleAllRegions,
-        
+
         // Alert management
         handleAlertToggle,
-        
+
         // Helpers
         getActiveAlertsCount,
         getTotalActiveAlertsCount,
@@ -467,4 +613,3 @@ export const AlertsProvider = ({ children }) => {
     </AlertsContext.Provider>
   );
 };
-

@@ -2,6 +2,7 @@ import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
 import { useRuntime } from "@/contexts/RuntimeContext.jsx";
 import { stopAllDetection } from "@/utils/detect";
+import { VoiceModeSelector } from "@/components/ui/VoiceModeSelector";
 import { classToRoiTypeMap } from "@/alerts/roiMap";
 import {
   Card,
@@ -16,9 +17,25 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Bell, Volume2, Square, Target, Globe, Settings, Zap, Cpu, Loader2, Monitor, Activity, Car, ChevronDown, ChevronUp, Rocket } from "lucide-react";
-import * as tf from '@tensorflow/tfjs';
-import { useState, useEffect, useMemo } from 'react';
+import {
+  Bell,
+  Volume2,
+  Square,
+  Target,
+  Globe,
+  Settings,
+  Zap,
+  Cpu,
+  Loader2,
+  Monitor,
+  Activity,
+  Car,
+  ChevronDown,
+  ChevronUp,
+  Rocket,
+} from "lucide-react";
+import * as tf from "@tensorflow/tfjs";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "@/contexts/LocationContext";
 import {
   Tooltip,
@@ -41,6 +58,7 @@ export default function AlertManagement() {
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
+    isUserEnabledForVoiceDropDown,
     isUserEnabledForRoi,
     sensitivity,
     setSensitivity,
@@ -59,10 +77,11 @@ export default function AlertManagement() {
     toggleBoxForClass,
     toggleVoiceForClass,
     toggleFocusForClass,
-    toggleRegionForClass
+    toggleRegionForClass,
   } = useAlerts();
 
-  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } = useRuntime();
+  const { runtime, switchRuntime, isChangingBackend, getRuntimeLabel } =
+    useRuntime();
 
   // Location context for GPS tracking and movement detection
   const {
@@ -73,7 +92,7 @@ export default function AlertManagement() {
     gpsAccuracy,
     isIncognitoMode,
     toggleMovementTracking,
-    speedThreshold
+    speedThreshold,
   } = useLocation();
 
   // Collapsible sections state
@@ -84,14 +103,14 @@ export default function AlertManagement() {
     focusDuration: true,
     alertTimeout: true,
     regionOfInterest: true,
-    detectionClasses: true
+    detectionClasses: true,
   });
 
   // Helper function to toggle section collapse
   const toggleSection = (sectionKey) => {
-    setCollapsedSections(prev => ({
+    setCollapsedSections((prev) => ({
       ...prev,
-      [sectionKey]: !prev[sectionKey]
+      [sectionKey]: !prev[sectionKey],
     }));
   };
 
@@ -99,7 +118,7 @@ export default function AlertManagement() {
   const [showMobileTooltip, setShowMobileTooltip] = useState(false);
 
   // Model Performance state - maps performance levels to runtime backends
-  const [modelPerformance, setModelPerformance] = useState('normal'); // Default to normal (WebAssembly)
+  const [modelPerformance, setModelPerformance] = useState("normal"); // Default to normal (WebAssembly)
   const [memoryInfo, setMemoryInfo] = useState(null);
   const [backendInfo, setBackendInfo] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false); // Track if we've initialized
@@ -107,53 +126,64 @@ export default function AlertManagement() {
     fps: 0,
     frame_runtime: 0,
     inferenceTime: 0,
-    isActive: false
+    isActive: false,
   });
 
   // Better mobile detection function
   const isTouchDevice = () => {
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+    return (
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      navigator.msMaxTouchPoints > 0
+    );
   };
 
   // Performance level mapping - using useMemo to avoid initialization order issues
-  const performanceLevels = useMemo(() => ({
-    unlimited: {
-      runtime: 'webgl', // Enhanced mode for future
-      label: 'Ultimate',
-      description: 'Future powerful GPU processing up to the device limits',
-      details: 'WebGL backend with GPU acceleration - enhanced features coming soon',
-      icon: Rocket,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      borderColor: 'border-purple-200',
-      disabled: false,
-      maxFps: null // Unlimited FPS
-    },
-    amazing: {
-      runtime: 'webgl',
-      label: 'Amazing',
-      description: 'High-speed GPU processing with 15 FPS limit for battery efficiency',
-      details: 'WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit',
-      icon: Zap,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-      borderColor: 'border-green-200',
-      disabled: false,
-      maxFps: 15 // Always 15 FPS limit for Amazing mode
-    },
-    normal: {
-      runtime: 'wasm',
-      label: 'Normal',
-      description: 'Reliable CPU processing with WebAssembly optimization',
-      details: 'WebAssembly backend with CPU processing - balanced performance',
-      icon: Cpu,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200',
-      disabled: false,
-      maxFps: null // Conservative FPS for CPU mode
-    }
-  }), []);
+  const performanceLevels = useMemo(
+    () => ({
+      unlimited: {
+        runtime: "webgl", // Enhanced mode for future
+        label: "Ultimate",
+        description: "Future powerful GPU processing up to the device limits",
+        details:
+          "WebGL backend with GPU acceleration - enhanced features coming soon",
+        icon: Rocket,
+        color: "text-purple-600",
+        bgColor: "bg-purple-50",
+        borderColor: "border-purple-200",
+        disabled: false,
+        maxFps: null, // Unlimited FPS
+      },
+      amazing: {
+        runtime: "webgl",
+        label: "Amazing",
+        description:
+          "High-speed GPU processing with 15 FPS limit for battery efficiency",
+        details:
+          "WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit",
+        icon: Zap,
+        color: "text-green-600",
+        bgColor: "bg-green-50",
+        borderColor: "border-green-200",
+        disabled: false,
+        maxFps: 15, // Always 15 FPS limit for Amazing mode
+      },
+      normal: {
+        runtime: "wasm",
+        label: "Normal",
+        description: "Reliable CPU processing with WebAssembly optimization",
+        details:
+          "WebAssembly backend with CPU processing - balanced performance",
+        icon: Cpu,
+        color: "text-blue-600",
+        bgColor: "bg-blue-50",
+        borderColor: "border-blue-200",
+        disabled: false,
+        maxFps: null, // Conservative FPS for CPU mode
+      },
+    }),
+    []
+  );
 
   // Update memory info periodically
   useEffect(() => {
@@ -162,15 +192,17 @@ export default function AlertManagement() {
         setMemoryInfo(tf.memory());
         setBackendInfo({
           current: tf.getBackend(),
-          available: ['wasm', 'webgl']
+          available: ["wasm", "webgl"],
         });
-        
+
         // Load historical FPS data for current runtime
         const loadHistoricalFps = () => {
           try {
-            const history = JSON.parse(localStorage.getItem('fpsHistory') || '[]');
-            console.log('🔍 Loading FPS history from localStorage:', history);
-            
+            const history = JSON.parse(
+              localStorage.getItem("fpsHistory") || "[]"
+            );
+            console.log("🔍 Loading FPS history from localStorage:", history);
+
             // Debug: Show what we're comparing
             console.log(`🔍 Comparing runtime values:`);
             console.log(`  - RuntimeContext.runtime: "${runtime}"`);
@@ -178,56 +210,78 @@ export default function AlertManagement() {
             if (history.length > 0) {
               console.log(`  - Sample entry.runtime: "${history[0].runtime}"`);
             }
-            
+
             // Use tf.getBackend() for filtering since that's what was used when saving
             const currentBackend = tf.getBackend();
-            const currentRuntimeHistory = history.filter(entry => entry.runtime === currentBackend);
-            console.log(`🎯 Filtered history for backend ${currentBackend}:`, currentRuntimeHistory);
-            
+            const currentRuntimeHistory = history.filter(
+              (entry) => entry.runtime === currentBackend
+            );
+            console.log(
+              `🎯 Filtered history for backend ${currentBackend}:`,
+              currentRuntimeHistory
+            );
+
             if (currentRuntimeHistory.length > 0) {
-              const avgFps = currentRuntimeHistory.reduce((sum, entry) => sum + entry.fps, 0) / currentRuntimeHistory.length;
-              const avgFrameTime = currentRuntimeHistory.reduce((sum, entry) => sum + entry.frameRuntime, 0) / currentRuntimeHistory.length;
-              
-              console.log(`📊 Calculated averages - FPS: ${avgFps.toFixed(2)}, Frame Time: ${avgFrameTime.toFixed(2)}`);
-              
+              const avgFps =
+                currentRuntimeHistory.reduce(
+                  (sum, entry) => sum + entry.fps,
+                  0
+                ) / currentRuntimeHistory.length;
+              const avgFrameTime =
+                currentRuntimeHistory.reduce(
+                  (sum, entry) => sum + entry.frameRuntime,
+                  0
+                ) / currentRuntimeHistory.length;
+
+              console.log(
+                `📊 Calculated averages - FPS: ${avgFps.toFixed(
+                  2
+                )}, Frame Time: ${avgFrameTime.toFixed(2)}`
+              );
+
               setPerformanceData({
                 fps: avgFps.toFixed(2),
                 frame_runtime: avgFrameTime.toFixed(2),
                 sampleCount: currentRuntimeHistory.length,
                 runtime: runtime,
                 isActive: true,
-                isHistorical: true
+                isHistorical: true,
               });
             } else {
-              console.log(`⚠️ No FPS history found for backend: ${currentBackend}`);
-              setPerformanceData(prev => ({
+              console.log(
+                `⚠️ No FPS history found for backend: ${currentBackend}`
+              );
+              setPerformanceData((prev) => ({
                 ...prev,
                 isActive: false,
-                isHistorical: false
+                isHistorical: false,
               }));
             }
           } catch (error) {
-            console.error('Error loading FPS history:', error);
+            console.error("Error loading FPS history:", error);
           }
         };
 
         loadHistoricalFps();
-        
+
         // Also check for live data if available
-        if (window.globalPerformanceData && window.globalPerformanceData.runtime === runtime) {
+        if (
+          window.globalPerformanceData &&
+          window.globalPerformanceData.runtime === runtime
+        ) {
           const age = Date.now() - window.globalPerformanceData.lastUpdated;
-          if (age < 10000) { // If data is less than 10 seconds old
-            setPerformanceData(prev => ({
+          if (age < 10000) {
+            // If data is less than 10 seconds old
+            setPerformanceData((prev) => ({
               ...prev,
               ...window.globalPerformanceData,
               isActive: true,
-              isHistorical: false
+              isHistorical: false,
             }));
           }
         }
-        
       } catch (error) {
-        console.error('Error getting TensorFlow info:', error);
+        console.error("Error getting TensorFlow info:", error);
       }
     };
 
@@ -242,13 +296,17 @@ export default function AlertManagement() {
       if (!isInitialized && runtime) {
         // First, check what runtime is actually running
         const actualBackend = tf.getBackend();
-        console.log(`🔍 Initialization Check - Context Runtime: ${runtime}, Actual Backend: ${actualBackend}`);
-        
+        console.log(
+          `🔍 Initialization Check - Context Runtime: ${runtime}, Actual Backend: ${actualBackend}`
+        );
+
         // Check if RuntimeContext is out of sync with actual backend
         if (runtime !== actualBackend) {
-          console.log(`⚠️ RuntimeContext mismatch detected! Context: ${runtime}, Actual: ${actualBackend}`);
+          console.log(
+            `⚠️ RuntimeContext mismatch detected! Context: ${runtime}, Actual: ${actualBackend}`
+          );
           console.log(`🔄 Syncing RuntimeContext to match actual backend...`);
-          
+
           // Update RuntimeContext to match actual backend
           try {
             await switchRuntime(actualBackend);
@@ -257,43 +315,59 @@ export default function AlertManagement() {
             console.warn(`❌ Failed to sync RuntimeContext:`, error);
           }
         }
-        
+
         // Find the performance level that matches the actual running backend
         const actualMatchingLevel = Object.keys(performanceLevels).find(
-          level => performanceLevels[level].runtime === actualBackend && !performanceLevels[level].disabled
+          (level) =>
+            performanceLevels[level].runtime === actualBackend &&
+            !performanceLevels[level].disabled
         );
-        
+
         // Try to get the saved performance level from localStorage
-        const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel');
-        
+        const savedPerformanceLevel = localStorage.getItem(
+          "modelPerformanceLevel"
+        );
+
         if (savedPerformanceLevel && performanceLevels[savedPerformanceLevel]) {
-          const savedLevelRuntime = performanceLevels[savedPerformanceLevel].runtime;
-          
+          const savedLevelRuntime =
+            performanceLevels[savedPerformanceLevel].runtime;
+
           // Check if the saved level matches the actual runtime
           if (savedLevelRuntime === actualBackend) {
             // Perfect match - use the saved preference
-            console.log(`✅ Saved performance level matches actual runtime: ${savedPerformanceLevel} (${actualBackend})`);
+            console.log(
+              `✅ Saved performance level matches actual runtime: ${savedPerformanceLevel} (${actualBackend})`
+            );
             setModelPerformance(savedPerformanceLevel);
           } else {
             // Mismatch - the system fell back to a different runtime
             console.log(`⚠️ Runtime mismatch detected!`);
-            console.log(`   Saved: ${savedPerformanceLevel} (${savedLevelRuntime})`);
+            console.log(
+              `   Saved: ${savedPerformanceLevel} (${savedLevelRuntime})`
+            );
             console.log(`   Actual: ${actualMatchingLevel} (${actualBackend})`);
-            
+
             if (actualMatchingLevel) {
               // Update to match actual runtime
-              console.log(`🔄 Updating UI to match actual runtime: ${actualMatchingLevel}`);
+              console.log(
+                `🔄 Updating UI to match actual runtime: ${actualMatchingLevel}`
+              );
               setModelPerformance(actualMatchingLevel);
-              localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
+              localStorage.setItem(
+                "modelPerformanceLevel",
+                actualMatchingLevel
+              );
             }
           }
         } else if (actualMatchingLevel) {
           // No saved preference, set based on actual runtime
-          console.log(`🔄 No saved preference, setting based on actual runtime: ${actualMatchingLevel}`);
+          console.log(
+            `🔄 No saved preference, setting based on actual runtime: ${actualMatchingLevel}`
+          );
           setModelPerformance(actualMatchingLevel);
-          localStorage.setItem('modelPerformanceLevel', actualMatchingLevel);
+          localStorage.setItem("modelPerformanceLevel", actualMatchingLevel);
         }
-        
+
         setIsInitialized(true);
       }
     };
@@ -303,43 +377,51 @@ export default function AlertManagement() {
 
   // Handle performance level change
   const handlePerformanceChange = async (newPerformance) => {
-    if (newPerformance === 'unlimited') {
-      console.log('🚀 Ultimate performance mode selected! Currently uses same GPU processing as Amazing. Enhanced features coming soon!');
+    if (newPerformance === "unlimited") {
+      console.log(
+        "🚀 Ultimate performance mode selected! Currently uses same GPU processing as Amazing. Enhanced features coming soon!"
+      );
       // Allow it to continue and use webgl like Amazing
     }
 
     const targetRuntime = performanceLevels[newPerformance].runtime;
     const currentLevel = performanceLevels[modelPerformance]?.label;
     const newLevel = performanceLevels[newPerformance]?.label;
-    
+
     console.log(`🎯 Performance Level Change: ${currentLevel} → ${newLevel}`);
     console.log(`⚙️ Runtime Backend: ${runtime} → ${targetRuntime}`);
-    
+
     setModelPerformance(newPerformance);
-    
+
     // Save the performance level selection to localStorage
-    localStorage.setItem('modelPerformanceLevel', newPerformance);
-    console.log(`💾 Saved performance level to localStorage: ${newPerformance}`);
-    
+    localStorage.setItem("modelPerformanceLevel", newPerformance);
+    console.log(
+      `💾 Saved performance level to localStorage: ${newPerformance}`
+    );
+
     if (targetRuntime !== runtime) {
-      console.log(`🔄 Switching backend from ${runtime} to ${targetRuntime}...`);
+      console.log(
+        `🔄 Switching backend from ${runtime} to ${targetRuntime}...`
+      );
       await switchRuntime(targetRuntime);
     } else {
-      console.log(`✅ Performance level updated (backend unchanged: ${runtime})`);
+      console.log(
+        `✅ Performance level updated (backend unchanged: ${runtime})`
+      );
     }
   };
 
   // Helper function to get readable runtime label
   const getBackendLabel = (runtime) => {
     switch (runtime) {
-      case 'webgl':
-        return 'WebGL (GPU)';
-      case 'wasm':
-        return 'WebAssembly (CPU)';
-      case 'cpu':
-        return 'CPU (Fallback)';
+      case "webgl":
+        return "WebGL (GPU)";
+      case "wasm":
+        return "WebAssembly (CPU)";
+      case "cpu":
+        return "CPU (Fallback)";
       default:
-        return runtime || 'Loading...';
+        return runtime || "Loading...";
     }
   };
 
@@ -347,10 +429,10 @@ export default function AlertManagement() {
   const isAlertEnabled = (detectionClass, alertType) => {
     const alertKey = `${detectionClass.id}-${alertType.id}`;
     const isEnabled = alerts[alertKey] === true;
-    
+
     // Log the current state for debugging
     console.log(`🔍 Checking alert state: ${alertKey} = ${isEnabled}`);
-    
+
     return isEnabled;
   };
 
@@ -359,16 +441,17 @@ export default function AlertManagement() {
     // Try both English and Hebrew names to find the ROI area
     const englishName = detectionClass.englishName;
     const hebrewName = detectionClass.hebrewName;
-    
-    const roiType = classToRoiTypeMap[englishName] || classToRoiTypeMap[hebrewName];
-    
-    if (roiType === 'topScreen') {
-      return ' (top screen)';
-    } else if (roiType === 'pathway') {
-      return ' (path)';
+
+    const roiType =
+      classToRoiTypeMap[englishName] || classToRoiTypeMap[hebrewName];
+
+    if (roiType === "topScreen") {
+      return " (top screen)";
+    } else if (roiType === "pathway") {
+      return " (path)";
     }
-    
-    return ''; // Return empty string if no mapping found
+
+    return ""; // Return empty string if no mapping found
   };
 
   // Effect to stop all detection when the component mounts
@@ -383,13 +466,14 @@ export default function AlertManagement() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
           <p className="mt-1 text-gray-600">
-            Configure model performance, detection alerts and regions of interest
+            Configure model performance, detection alerts and regions of
+            interest
           </p>
         </div>
-        <div className="flex items-center gap-1 px-1 py-0 bg-blue-50 border-2 border-green-200 rounded-lg">
-          <Bell className="w-10 h-10 sm:w-12 sm:h-12 text-green-600" />
+        <div className="flex items-center gap-1 px-1 py-0 border-2 border-green-200 rounded-lg bg-blue-50">
+          <Bell className="w-10 h-10 text-green-600 sm:w-12 sm:h-12" />
           <div className="flex items-center gap-1">
-            <span className="text-2xl font-bold mr-1 text-green-700">
+            <span className="mr-1 text-2xl font-bold text-green-700">
               {getTotalActiveAlertsCount()}
             </span>
             <span className="text-sm font-medium text-green-600">
@@ -399,12 +483,11 @@ export default function AlertManagement() {
         </div>
       </div>
 
-
       {/* Model Performance Control */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('modelPerformance')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("modelPerformance")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -412,19 +495,27 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Model Performance</CardTitle>
                 <CardDescription>
-                  Choose between different processing backends - {getRuntimeLabel(runtime)} active
+                  Choose between different processing backends -{" "}
+                  {getRuntimeLabel(runtime)} active
                 </CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="flex items-center gap-2 text-xs">
+              <Badge
+                variant="outline"
+                className="flex items-center gap-2 text-xs"
+              >
                 {(() => {
                   const currentLevel = performanceLevels[modelPerformance];
                   const IconComponent = currentLevel?.icon || Monitor;
                   return (
                     <>
-                      <IconComponent className={`w-4 h-4 ${currentLevel?.color || 'text-gray-600'}`} />
-                      {currentLevel?.label || 'Loading...'}
+                      <IconComponent
+                        className={`w-4 h-4 ${
+                          currentLevel?.color || "text-gray-600"
+                        }`}
+                      />
+                      {currentLevel?.label || "Loading..."}
                     </>
                   );
                 })()}
@@ -440,25 +531,31 @@ export default function AlertManagement() {
         {!collapsedSections.modelPerformance && (
           <CardContent>
             <div className="space-y-6">
-              <RadioGroup 
-                value={modelPerformance} 
+              <RadioGroup
+                value={modelPerformance}
                 onValueChange={handlePerformanceChange}
                 className="grid grid-cols-1 gap-3"
               >
                 {Object.entries(performanceLevels).map(([key, level]) => {
                   const IconComponent = level.icon;
                   const isSelected = modelPerformance === key;
-                  const isChanging = isChangingBackend && modelPerformance === key;
-                  
+                  const isChanging =
+                    isChangingBackend && modelPerformance === key;
+
                   return (
-                    <div key={key} className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
-                      isSelected 
-                        ? `${level.borderColor} ${level.bgColor}` 
-                        : 'border-gray-200 hover:border-gray-300'
-                    } ${level.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    <div
+                      key={key}
+                      className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
+                        isSelected
+                          ? `${level.borderColor} ${level.bgColor}`
+                          : "border-gray-200 hover:border-gray-300"
+                      } ${
+                        level.disabled ? "opacity-50 cursor-not-allowed" : ""
+                      }`}
+                    >
                       <div className="flex items-center space-x-3">
-                        <RadioGroupItem 
-                          value={key} 
+                        <RadioGroupItem
+                          value={key}
                           id={key}
                           disabled={level.disabled || isChangingBackend}
                           className="mt-1"
@@ -466,23 +563,34 @@ export default function AlertManagement() {
                         <Label htmlFor={key} className="flex-1 cursor-pointer">
                           <div className="flex items-center justify-between w-full">
                             <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-lg ${level.bgColor}`}>
+                              <div
+                                className={`p-2 rounded-lg ${level.bgColor}`}
+                              >
                                 {isChanging ? (
-                                  <Loader2 className="w-8 h-8 sm:w-7 sm:h-7 animate-spin text-blue-600" />
+                                  <Loader2 className="w-8 h-8 text-blue-600 sm:w-7 sm:h-7 animate-spin" />
                                 ) : (
-                                  <IconComponent className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`} />
+                                  <IconComponent
+                                    className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`}
+                                  />
                                 )}
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold">{level.label}</span>
+                                  <span className="font-semibold">
+                                    {level.label}
+                                  </span>
                                   {isSelected && (
-                                    <Badge variant="secondary" className="text-xs">
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-xs"
+                                    >
                                       Active
                                     </Badge>
                                   )}
                                 </div>
-                                <p className="text-sm text-muted-foreground">{level.description}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {level.description}
+                                </p>
                               </div>
                             </div>
                           </div>
@@ -494,43 +602,58 @@ export default function AlertManagement() {
               </RadioGroup>
 
               {/* System Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium text-sm mb-2">Current Setup</h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="p-4 rounded-lg bg-gray-50">
+                  <h4 className="mb-2 text-sm font-medium">Current Setup</h4>
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Backend:</span>
-                      <span className="font-medium">{getBackendLabel(runtime)}</span>
+                      <span className="font-medium">
+                        {getBackendLabel(runtime)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Mode:</span>
-                      <span className="font-medium">{performanceLevels[modelPerformance]?.label}</span>
+                      <span className="font-medium">
+                        {performanceLevels[modelPerformance]?.label}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Status:</span>
-                      <Badge variant={isChangingBackend ? "secondary" : "default"} className="text-xs">
+                      <Badge
+                        variant={isChangingBackend ? "secondary" : "default"}
+                        className="text-xs"
+                      >
                         {isChangingBackend ? "Switching..." : "Ready"}
                       </Badge>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium text-sm mb-2">Memory Usage</h4>
+                <div className="p-4 rounded-lg bg-gray-50">
+                  <h4 className="mb-2 text-sm font-medium">Memory Usage</h4>
                   <div className="space-y-1 text-sm">
                     {memoryInfo ? (
                       <>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Tensors:</span>
-                          <span className="font-medium">{memoryInfo.numTensors}</span>
+                          <span className="text-muted-foreground">
+                            Tensors:
+                          </span>
+                          <span className="font-medium">
+                            {memoryInfo.numTensors}
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Memory:</span>
-                          <span className="font-medium">{Math.round(memoryInfo.numBytes / 1024 / 1024)}MB</span>
+                          <span className="font-medium">
+                            {Math.round(memoryInfo.numBytes / 1024 / 1024)}MB
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">GPU:</span>
-                          <span className="font-medium">{runtime === 'webgl' ? 'Active' : 'Inactive'}</span>
+                          <span className="font-medium">
+                            {runtime === "webgl" ? "Active" : "Inactive"}
+                          </span>
                         </div>
                       </>
                     ) : (
@@ -541,41 +664,54 @@ export default function AlertManagement() {
               </div>
 
               {/* Performance Metrics */}
-              <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+              <div className="p-4 border border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-green-50">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-medium text-sm text-blue-900">
+                  <h4 className="text-sm font-medium text-blue-900">
                     Historical Performance Data
                   </h4>
-                  <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+                  <Badge
+                    variant="secondary"
+                    className="text-xs text-blue-700 bg-blue-100"
+                  >
                     Detection Paused
                   </Badge>
                 </div>
-                <p className="text-xs text-blue-600 mb-3">
-                  Live detection is paused while in settings. Data shown reflects recent performance.
+                <p className="mb-3 text-xs text-blue-600">
+                  Live detection is paused while in settings. Data shown
+                  reflects recent performance.
                 </p>
                 <div className="space-y-1 text-sm">
                   {performanceData.isActive ? (
                     <>
                       <div className="flex justify-between">
                         <span className="text-blue-700">Avg FPS:</span>
-                        <span className="font-medium text-green-700">{performanceData.fps}</span>
+                        <span className="font-medium text-green-700">
+                          {performanceData.fps}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-blue-700">Avg Frame Time:</span>
-                        <span className="font-medium text-green-700">{performanceData.frame_runtime}ms</span>
+                        <span className="font-medium text-green-700">
+                          {performanceData.frame_runtime}ms
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-blue-700">Quality:</span>
-                        <Badge 
-                          variant="outline" 
+                        <Badge
+                          variant="outline"
                           className={`text-xs ${
-                            parseFloat(performanceData.fps) >= 20 ? 'bg-green-100 text-green-700' :
-                            parseFloat(performanceData.fps) >= 10 ? 'bg-yellow-100 text-yellow-700' :
-                            'bg-red-100 text-red-700'
+                            parseFloat(performanceData.fps) >= 20
+                              ? "bg-green-100 text-green-700"
+                              : parseFloat(performanceData.fps) >= 10
+                              ? "bg-yellow-100 text-yellow-700"
+                              : "bg-red-100 text-red-700"
                           }`}
                         >
-                          {parseFloat(performanceData.fps) >= 20 ? 'Excellent' :
-                           parseFloat(performanceData.fps) >= 10 ? 'Good' : 'Poor'}
+                          {parseFloat(performanceData.fps) >= 20
+                            ? "Excellent"
+                            : parseFloat(performanceData.fps) >= 10
+                            ? "Good"
+                            : "Poor"}
                         </Badge>
                       </div>
                       {performanceData.sampleCount && (
@@ -584,17 +720,23 @@ export default function AlertManagement() {
                           <span className="font-medium text-blue-600">
                             {performanceData.sampleCount}/10
                             {performanceData.isHistorical && (
-                              <span className="text-xs text-blue-500 ml-1">(saved)</span>
+                              <span className="ml-1 text-xs text-blue-500">
+                                (saved)
+                              </span>
                             )}
                           </span>
                         </div>
                       )}
                     </>
                   ) : (
-                    <div className="text-blue-600 text-center py-2">
-                      <span className="text-sm">No performance data for {getBackendLabel(runtime)}</span>
+                    <div className="py-2 text-center text-blue-600">
+                      <span className="text-sm">
+                        No performance data for {getBackendLabel(runtime)}
+                      </span>
                       <br />
-                      <span className="text-xs text-blue-500">Start detection to collect FPS data</span>
+                      <span className="text-xs text-blue-500">
+                        Start detection to collect FPS data
+                      </span>
                     </div>
                   )}
                 </div>
@@ -606,9 +748,9 @@ export default function AlertManagement() {
 
       {/* Sensitivity Control */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('sensitivity')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("sensitivity")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -616,7 +758,8 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Detection Sensitivity</CardTitle>
                 <CardDescription>
-                  Adjust the confidence threshold for object detection (20% - 90%)
+                  Adjust the confidence threshold for object detection (20% -
+                  90%)
                 </CardDescription>
               </div>
             </div>
@@ -645,33 +788,39 @@ export default function AlertManagement() {
                   </p>
                 </div>
                 <Badge variant="outline" className="ml-4">
-                  {sensitivity < 0.4 ? "High Sensitivity" : 
-                   sensitivity < 0.7 ? "Medium Sensitivity" : "Low Sensitivity"}
+                  {sensitivity < 0.4
+                    ? "High Sensitivity"
+                    : sensitivity < 0.7
+                    ? "Medium Sensitivity"
+                    : "Low Sensitivity"}
                 </Badge>
               </div>
               <div className="px-3">
                 <TooltipProvider>
                   <div className="relative">
-                <Slider
-                  value={[sensitivity]}
-                  onValueChange={(value) => setSensitivity(value[0])}
-                  max={0.9}
-                  min={0.2}
-                  step={0.05}
-                  className="w-full"
-                />
+                    <Slider
+                      value={[sensitivity]}
+                      onValueChange={(value) => setSensitivity(value[0])}
+                      max={0.9}
+                      min={0.2}
+                      step={0.05}
+                      className="w-full"
+                    />
                     {/* Recommended threshold indicator */}
-                    <button 
-                      className="absolute top-1/2 -translate-y-1/2 w-6 h-6 bg-yellow-400 border-2 border-yellow-600 rounded-full shadow-lg cursor-pointer hover:bg-yellow-500 transition-colors z-10 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-yellow-500 touch-manipulation"
-                      style={{ 
-                        left: `calc(${((0.3 - 0.2) / (0.9 - 0.2)) * 100}% - 12px)`, // 12px is half of 24px width to center the dot
+                    <button
+                      className="absolute z-10 flex items-center justify-center w-6 h-6 transition-colors -translate-y-1/2 bg-yellow-400 border-2 border-yellow-600 rounded-full shadow-lg cursor-pointer top-1/2 hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 touch-manipulation"
+                      style={{
+                        left: `calc(${
+                          ((0.3 - 0.2) / (0.9 - 0.2)) * 100
+                        }% - 12px)`, // 12px is half of 24px width to center the dot
                       }}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        
+
                         // If slider is not at 30%, move it there
-                        if (Math.abs(sensitivity - 0.3) > 0.025) { // Allow small tolerance
+                        if (Math.abs(sensitivity - 0.3) > 0.025) {
+                          // Allow small tolerance
                           setSensitivity(0.3);
                         } else {
                           // If already at 30%, show mobile-friendly tooltip
@@ -690,28 +839,30 @@ export default function AlertManagement() {
                     </button>
                   </div>
                 </TooltipProvider>
-                
+
                 {/* Mobile tooltip for recommendation */}
                 {showMobileTooltip && (
                   <>
                     {/* Backdrop */}
-                    <div 
-                      className="fixed inset-0 bg-black bg-opacity-20 z-40"
+                    <div
+                      className="fixed inset-0 z-40 bg-black bg-opacity-20"
                       onClick={() => setShowMobileTooltip(false)}
                     />
-                    
+
                     {/* Tooltip */}
-                    <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 p-4 bg-yellow-500 text-white rounded-lg shadow-xl z-50 animate-in fade-in-0 slide-in-from-top-4 max-w-sm mx-auto">
+                    <div className="fixed z-50 max-w-sm p-4 mx-auto text-white -translate-y-1/2 bg-yellow-500 rounded-lg shadow-xl inset-x-4 top-1/2 animate-in fade-in-0 slide-in-from-top-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="font-semibold">💡 Recommended: 30%</div>
-                          <div className="text-sm mt-1">
+                          <div className="font-semibold">
+                            💡 Recommended: 30%
+                          </div>
+                          <div className="mt-1 text-sm">
                             Optimal balance for detection accuracy
                           </div>
                         </div>
                         <button
                           onClick={() => setShowMobileTooltip(false)}
-                          className="ml-2 p-1 rounded-full hover:bg-yellow-600 transition-colors flex-shrink-0"
+                          className="flex-shrink-0 p-1 ml-2 transition-colors rounded-full hover:bg-yellow-600"
                           aria-label="Close tooltip"
                         >
                           ✕
@@ -720,13 +871,11 @@ export default function AlertManagement() {
                     </div>
                   </>
                 )}
-                
+
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                   <span>20%</span>
                   <span>90%</span>
                 </div>
-                
-
               </div>
             </div>
           </CardContent>
@@ -735,9 +884,9 @@ export default function AlertManagement() {
 
       {/* Movement Tracking */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('movement')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("movement")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -745,13 +894,14 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Movement Tracking</CardTitle>
                 <CardDescription>
-                  GPS-based movement detection for voice and focus alerts while driving
+                  GPS-based movement detection for voice and focus alerts while
+                  driving
                 </CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {isMovementTrackingEnabled ? 'Enabled' : 'Disabled'}
+                {isMovementTrackingEnabled ? "Enabled" : "Disabled"}
               </Badge>
               {collapsedSections.movement ? (
                 <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
@@ -766,9 +916,12 @@ export default function AlertManagement() {
             {/* Single Movement-Based Alerts Toggle */}
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Movement-Based Alerts</Label>
+                <Label className="text-sm font-medium">
+                  Movement-Based Alerts
+                </Label>
                 <p className="text-sm text-muted-foreground">
-                  Enable GPS tracking and voice/focus alerts that activate only when moving faster than {speedThreshold} km/h
+                  Enable GPS tracking and voice/focus alerts that activate only
+                  when moving faster than {speedThreshold} km/h
                 </p>
               </div>
               <Switch
@@ -779,29 +932,39 @@ export default function AlertManagement() {
 
             {/* Incognito Mode Warning */}
             {isIncognitoMode && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+              <div className="p-3 border border-red-200 rounded-lg bg-red-50">
                 <div className="flex items-start gap-2">
                   <div className="text-red-600 mt-0.5">🔒</div>
                   <div className="text-sm">
-                    <p className="font-medium text-red-800 mb-1">Incognito Mode Detected</p>
+                    <p className="mb-1 font-medium text-red-800">
+                      Incognito Mode Detected
+                    </p>
                     <p className="text-red-700">
-                      Location access is <strong>blocked in incognito/private browsing mode</strong>. 
-                      To use GPS features, please switch to regular browsing mode and reload the page.
+                      Location access is{" "}
+                      <strong>
+                        blocked in incognito/private browsing mode
+                      </strong>
+                      . To use GPS features, please switch to regular browsing
+                      mode and reload the page.
                     </p>
                   </div>
                 </div>
               </div>
             )}
-            
+
             {!isIncognitoMode && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <div className="p-3 border rounded-lg bg-amber-50 border-amber-200">
                 <div className="flex items-start gap-2">
                   <div className="text-amber-600 mt-0.5">ℹ️</div>
                   <div className="text-sm">
-                    <p className="font-medium text-amber-800 mb-1">Location Access Note</p>
+                    <p className="mb-1 font-medium text-amber-800">
+                      Location Access Note
+                    </p>
                     <p className="text-amber-700">
-                      Location features may not work in <strong>incognito/private browsing mode</strong> due to browser security policies. 
-                      For full GPS functionality, please use regular browsing mode.
+                      Location features may not work in{" "}
+                      <strong>incognito/private browsing mode</strong> due to
+                      browser security policies. For full GPS functionality,
+                      please use regular browsing mode.
                     </p>
                   </div>
                 </div>
@@ -811,46 +974,60 @@ export default function AlertManagement() {
             {isMovementTrackingEnabled && (
               <>
                 <Separator />
-                
+
                 {/* Current Status */}
-                <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+                <div className="p-4 border border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-green-50">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-sm text-blue-900">
+                    <h4 className="text-sm font-medium text-blue-900">
                       Current Status
                     </h4>
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${isUserOnMove ? 'bg-green-500' : 'bg-red-500'}`} />
+                      <div
+                        className={`w-2 h-2 rounded-full ${
+                          isUserOnMove ? "bg-green-500" : "bg-red-500"
+                        }`}
+                      />
                       <span className="text-xs text-blue-700">
-                        {isUserOnMove ? 'Moving' : 'Stationary'}
+                        {isUserOnMove ? "Moving" : "Stationary"}
                       </span>
                     </div>
                   </div>
-                  
+
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div className="flex justify-between">
                       <span className="text-blue-700">Speed:</span>
-                      <span className="font-medium text-green-700">{currentSpeed.toFixed(1)} km/h</span>
+                      <span className="font-medium text-green-700">
+                        {currentSpeed.toFixed(1)} km/h
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-blue-700">Threshold:</span>
-                      <span className="font-medium text-blue-600">{speedThreshold} km/h</span>
+                      <span className="font-medium text-blue-600">
+                        {speedThreshold} km/h
+                      </span>
                     </div>
                     {gpsAccuracy && (
                       <div className="flex justify-between">
                         <span className="text-blue-700">GPS Accuracy:</span>
-                        <span className="font-medium text-blue-600">{gpsAccuracy.toFixed(0)}m</span>
+                        <span className="font-medium text-blue-600">
+                          {gpsAccuracy.toFixed(0)}m
+                        </span>
                       </div>
                     )}
                     <div className="flex justify-between">
                       <span className="text-blue-700">Alerts Active:</span>
-                      <span className={`font-medium ${isUserOnMove ? 'text-green-700' : 'text-red-700'}`}>
-                        {isUserOnMove ? 'Yes' : 'No'}
+                      <span
+                        className={`font-medium ${
+                          isUserOnMove ? "text-green-700" : "text-red-700"
+                        }`}
+                      >
+                        {isUserOnMove ? "Yes" : "No"}
                       </span>
                     </div>
                   </div>
-                  
+
                   {locationError && (
-                    <div className="mt-2 p-2 bg-red-100 text-red-700 text-xs rounded">
+                    <div className="p-2 mt-2 text-xs text-red-700 bg-red-100 rounded">
                       Error: {locationError}
                     </div>
                   )}
@@ -863,9 +1040,9 @@ export default function AlertManagement() {
 
       {/* Focus Duration Control */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('focusDuration')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("focusDuration")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -873,13 +1050,14 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Focus Duration</CardTitle>
                 <CardDescription>
-                  Control how long focus highlights stay visible (1s, 2s, 3s, or always on)
+                  Control how long focus highlights stay visible (1s, 2s, 3s, or
+                  always on)
                 </CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
+                {focusDuration === 4 ? "Always On" : `${focusDuration}s`}
               </Badge>
               {collapsedSections.focusDuration ? (
                 <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
@@ -895,17 +1073,25 @@ export default function AlertManagement() {
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
                   <Label className="text-sm font-medium">
-                    Duration: {focusDuration === 4 ? 'Always On' : `${focusDuration}s`}
+                    Duration:{" "}
+                    {focusDuration === 4 ? "Always On" : `${focusDuration}s`}
                   </Label>
                   <p className="text-sm text-muted-foreground">
-                    {focusDuration === 4 ? 'Focus stays active until object leaves' : 
-                     `Focus highlights show for ${focusDuration} second${focusDuration > 1 ? 's' : ''} then fade`}
+                    {focusDuration === 4
+                      ? "Focus stays active until object leaves"
+                      : `Focus highlights show for ${focusDuration} second${
+                          focusDuration > 1 ? "s" : ""
+                        } then fade`}
                   </p>
                 </div>
                 <Badge variant="outline" className="ml-4">
-                  {focusDuration === 4 ? "Always On" : 
-                   focusDuration === 1 ? "Quick Focus" : 
-                   focusDuration === 2 ? "Medium Focus" : "Long Focus"}
+                  {focusDuration === 4
+                    ? "Always On"
+                    : focusDuration === 1
+                    ? "Quick Focus"
+                    : focusDuration === 2
+                    ? "Medium Focus"
+                    : "Long Focus"}
                 </Badge>
               </div>
               <div className="px-3">
@@ -931,9 +1117,9 @@ export default function AlertManagement() {
 
       {/* Alert Timeout Settings */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('alertTimeout')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("alertTimeout")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -941,7 +1127,8 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Alert Timeout Settings</CardTitle>
                 <CardDescription>
-                  Configure how long to wait before alerts can repeat for the same object
+                  Configure how long to wait before alerts can repeat for the
+                  same object
                 </CardDescription>
               </div>
             </div>
@@ -971,8 +1158,11 @@ export default function AlertManagement() {
                   </p>
                 </div>
                 <Badge variant="outline" className="ml-4">
-                  {alertTimeout <= 7 ? "Frequent" : 
-                   alertTimeout <= 12 ? "Balanced" : "Patient"}
+                  {alertTimeout <= 7
+                    ? "Frequent"
+                    : alertTimeout <= 12
+                    ? "Balanced"
+                    : "Patient"}
                 </Badge>
               </div>
               <div className="px-3">
@@ -996,13 +1186,11 @@ export default function AlertManagement() {
         )}
       </Card>
 
-
-
       {/* Global Region of Interest Control */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('regionOfInterest')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("regionOfInterest")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1010,7 +1198,8 @@ export default function AlertManagement() {
               <div>
                 <CardTitle>Region of Interest</CardTitle>
                 <CardDescription>
-                  Enable region-based detection for specific areas in the camera view
+                  Enable region-based detection for specific areas in the camera
+                  view
                 </CardDescription>
               </div>
             </div>
@@ -1030,11 +1219,17 @@ export default function AlertManagement() {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Show ROI on Camera</Label>
-                <p className="text-sm text-muted-foreground mr-4">
+                <Label className="text-sm font-medium">
+                  Show ROI on Camera
+                </Label>
+                <p className="mr-4 text-sm text-muted-foreground">
                   Display ROI polygons overlay on camera view.
                   <br />
-                  Note: ROI areas are only visible when at least <span className="text-red-500">one detection class has ROI enabled</span> for that area.
+                  Note: ROI areas are only visible when at least{" "}
+                  <span className="text-red-500">
+                    one detection class has ROI enabled
+                  </span>{" "}
+                  for that area.
                 </p>
               </div>
               <Switch
@@ -1042,12 +1237,14 @@ export default function AlertManagement() {
                 onCheckedChange={setRoiVisibility}
               />
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Global ROI Control</Label>
+                <Label className="text-sm font-medium">
+                  Global ROI Control
+                </Label>
                 <p className="text-sm text-muted-foreground">
                   Toggle region of interest for all detection classes
                 </p>
@@ -1065,9 +1262,9 @@ export default function AlertManagement() {
 
       {/* Detection Classes Grid */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer p-4 sm:p-6" 
-          onClick={() => toggleSection('detectionClasses')}
+        <CardHeader
+          className="p-4 cursor-pointer sm:p-6"
+          onClick={() => toggleSection("detectionClasses")}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1081,7 +1278,8 @@ export default function AlertManagement() {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {getConfiguredClassesCount()}/{detectionClasses.length} Configured
+                {getConfiguredClassesCount()}/{detectionClasses.length}{" "}
+                Configured
               </Badge>
               {collapsedSections.detectionClasses ? (
                 <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
@@ -1104,7 +1302,10 @@ export default function AlertManagement() {
                           <CardTitle className="text-lg">
                             {detectionClass.name}
                           </CardTitle>
-                          <Badge className={detectionClass.color} variant="secondary">
+                          <Badge
+                            className={detectionClass.color}
+                            variant="secondary"
+                          >
                             Class {detectionClass.id}
                           </Badge>
                         </div>
@@ -1119,16 +1320,18 @@ export default function AlertManagement() {
 
                   <CardContent className="space-y-4">
                     {/* Region of Interest Toggle */}
-                    <div className="flex items-center justify-between p-4 sm:p-3 rounded-lg bg-gray-50">
+                    <div className="flex items-center justify-between p-4 rounded-lg sm:p-3 bg-gray-50">
                       <div className="flex items-center gap-3 sm:gap-2">
-                        <Globe className="w-7 h-7 sm:w-6 sm:h-6 text-gray-600" />
+                        <Globe className="text-gray-600 w-7 h-7 sm:w-6 sm:h-6" />
                         <Label className="text-sm font-medium">
                           Region of Interest{getRoiAreaForClass(detectionClass)}
                         </Label>
                       </div>
                       <Switch
                         checked={regionOfInterest[detectionClass.id] || false}
-                        onCheckedChange={() => handleRegionToggle(detectionClass.id)}
+                        onCheckedChange={() =>
+                          handleRegionToggle(detectionClass.id)
+                        }
                       />
                     </div>
 
@@ -1140,15 +1343,23 @@ export default function AlertManagement() {
                         Alert Types
                       </Label>
                       {alertTypes.map((alertType) => {
-                        const IconComponent = alertType.icon === "Square" ? Square : 
-                                             alertType.icon === "Volume2" ? Volume2 : 
-                                             alertType.icon === "Target" ? Target : Square;
-                        const isActive = isAlertEnabled(detectionClass, alertType);
+                        const IconComponent =
+                          alertType.icon === "Square"
+                            ? Square
+                            : alertType.icon === "Volume2"
+                            ? Volume2
+                            : alertType.icon === "Target"
+                            ? Target
+                            : Square;
+                        const isActive = isAlertEnabled(
+                          detectionClass,
+                          alertType
+                        );
 
                         return (
                           <div
                             key={alertType.id}
-                            className="flex items-center justify-between p-2 sm:p-0 rounded-lg hover:bg-gray-50 sm:hover:bg-transparent touch-manipulation"
+                            className="flex items-center justify-between p-2 rounded-lg sm:p-0 hover:bg-gray-50 sm:hover:bg-transparent touch-manipulation"
                           >
                             <div className="flex items-center gap-4 sm:gap-3">
                               <IconComponent
@@ -1168,13 +1379,26 @@ export default function AlertManagement() {
                             <Switch
                               checked={isActive}
                               onCheckedChange={() =>
-                                handleAlertToggle(detectionClass.id, alertType.id)
+                                handleAlertToggle(
+                                  detectionClass.id,
+                                  alertType.id
+                                )
                               }
                             />
                           </div>
                         );
                       })}
                     </div>
+
+                    {/* Voice Mode Selector */}
+                    {isUserEnabledForVoiceDropDown(detectionClass.englishName) && (
+                      <div className="pt-2">
+                        <Label className="block mb-1 text-sm font-medium text-gray-700">
+                          Voice Mode
+                        </Label>
+                        <VoiceModeSelector classId={detectionClass.id} />
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
