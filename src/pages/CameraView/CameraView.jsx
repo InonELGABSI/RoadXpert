@@ -37,8 +37,6 @@ const CameraView = () => {
   // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
   const detectionActiveRef = useRef(true);
 
-
-
   return (
     <div className="h-full relative flex flex-col justify-center items-center">
       {loading.loading ? (
@@ -51,7 +49,17 @@ const CameraView = () => {
         </AuroraBackground>
       ) : (
         <>
-          <div className="content">
+          {/* Deep Dark Background with Gradient + Noise */}
+          <div className="fixed inset-0 bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950">
+            {/* Noise overlay for texture */}
+            <div className="absolute inset-0 pointer-events-none bg-noise opacity-5 mix-blend-soft-light"></div>
+            
+            {/* Optional: Subtle animated blobs for more dynamic feel */}
+            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-900/10 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-purple-900/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+          </div>
+
+          <div className="content relative z-10">
             {/* Camera Canvas
             <video
               autoPlay
