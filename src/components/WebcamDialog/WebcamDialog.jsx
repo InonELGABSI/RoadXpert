@@ -194,65 +194,60 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
 
   const getCanvasStyles = () => {
     if (cameraViewMode === 'contain') {
-      return {
-        position: "absolute",
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%)",
-        maxWidth: "100%",
-        maxHeight: "100%",
-        width: "auto",
-        height: "auto",
-        pointerEvents: "none",
-      };
-    } else {
-      // For cover mode, we need to calculate the proper canvas dimensions
-      // to match the video's visible area after cropping
+      // Get video dimensions to determine aspect ratio
       const video = cameraRef.current;
       if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
         // Fallback if video dimensions aren't available yet
         return {
           position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          width: "auto",
+          height: "auto",
           pointerEvents: "none",
         };
       }
 
-      // Get the container dimensions (screen dimensions)
-      const containerWidth = window.innerWidth;
-      const containerHeight = window.innerHeight;
-      
       // Calculate video aspect ratio
       const videoAspectRatio = video.videoWidth / video.videoHeight;
-      const containerAspectRatio = containerWidth / containerHeight;
       
-      let canvasWidth, canvasHeight, canvasLeft, canvasTop;
-      
-      if (videoAspectRatio > containerAspectRatio) {
-        // Video is wider than container - video will be cropped horizontally
-        // Canvas should match the container height and be centered horizontally
-        canvasHeight = containerHeight;
-        canvasWidth = containerHeight * videoAspectRatio;
-        canvasLeft = (containerWidth - canvasWidth) / 2;
-        canvasTop = 0;
+      if (videoAspectRatio > 1) {
+        // Horizontal video - fit to width as max
+        return {
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: "100%",
+          height: "auto",
+          maxHeight: "100%",
+          pointerEvents: "none",
+        };
       } else {
-        // Video is taller than container - video will be cropped vertically
-        // Canvas should match the container width and be centered vertically
-        canvasWidth = containerWidth;
-        canvasHeight = containerWidth / videoAspectRatio;
-        canvasLeft = 0;
-        canvasTop = (containerHeight - canvasHeight) / 2;
+        // Vertical video - fit to height as max
+        return {
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          height: "100%",
+          width: "auto",
+          maxWidth: "100%",
+          pointerEvents: "none",
+        };
       }
-
+    } else {
+      // For cover mode, match the video styling exactly
       return {
         position: "absolute",
-        left: `${canvasLeft}px`,
-        top: `${canvasTop}px`,
-        width: `${canvasWidth}px`,
-        height: `${canvasHeight}px`,
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
         pointerEvents: "none",
       };
     }
