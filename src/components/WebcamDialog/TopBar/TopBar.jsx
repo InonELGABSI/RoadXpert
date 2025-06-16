@@ -12,7 +12,7 @@ const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
           className="fixed z-40 left-1/2 transform -translate-x-1/2 w-4/5 h-14 rounded-full opacity-50"
           style={{
             top: `calc(16px + env(safe-area-inset-top))`,
-            background: 'linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab)',
+            background: 'linear-gradient(-45deg, #f4c2a1, #f2b3d1, #a1c4fd, #b8e6d3)',
             backgroundSize: '400% 400%',
             animation: 'gradient-animation 15s ease infinite',
           }}
