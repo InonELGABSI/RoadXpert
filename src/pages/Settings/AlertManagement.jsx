@@ -399,95 +399,362 @@ export default function AlertManagement() {
   }, []);
 
   return (
-    <>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-          <p className="mt-1 text-gray-600">
-            Configure model performance, detection alerts and regions of
-            interest
-          </p>
-        </div>
-        <div className="flex items-center gap-1 px-1 py-0 border-2 border-green-200 rounded-lg bg-blue-50">
-          <Bell className="w-10 h-10 text-green-600 sm:w-12 sm:h-12" />
-          <div className="flex items-center gap-1">
-            <span className="mr-1 text-2xl font-bold text-green-700">
-              {getTotalActiveAlertsCount()}
-            </span>
-            <span className="text-sm font-medium text-green-600">
-              Active Alerts
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Model Performance Control */}
-      <ModelPerformanceSection
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
+    <div className="min-h-screen relative overflow-hidden" style={{ background: 'none' }}>
+      {/* ELEGANT 2-COLOR GRADIENT - Expanded White Center */}
+      <div 
+        className="fixed inset-0"
+        style={{
+          background: 'linear-gradient(to bottom, #000000 0%, #000000 15%, #0f172a 25%, #1e293b 35%, #4c1d95 50%, #1e293b 65%, #0f172a 75%, #000000 85%, #000000 100%)',
+          zIndex: -1000
+        }}
       />
+      
+      {/* Subtle Enhancement for Glass Effect */}
+      <div className="fixed inset-0 -z-10">
+        {/* Very light overlay to enhance glass containers */}
+        <div 
+          className="absolute inset-0"
+          style={{
+            background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%)'
+          }}
+        />
+        
+        {/* Subtle accent for depth */}
+        <div 
+          className="absolute top-10 left-1/2 transform -translate-x-1/2 w-96 h-32 rounded-full blur-3xl opacity-10"
+          style={{
+            background: 'linear-gradient(90deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.2) 100%)'
+          }}
+        />
+        <div 
+          className="absolute bottom-10 left-1/2 transform -translate-x-1/2 w-96 h-32 rounded-full blur-3xl opacity-10"
+          style={{
+            background: 'linear-gradient(90deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.2) 100%)'
+          }}
+        />
+                              </div>
+      
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header with EXTREME glass effect */}
+        <div className="flex items-center justify-between">
+          <div 
+            className="flex-1 rounded-2xl p-6 shadow-2xl border-2"
+            style={{
+              backdropFilter: 'blur(40px)',
+              background: 'rgba(255, 255, 255, 0.5)',
+              borderColor: 'rgba(255, 255, 255, 0.6)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)'
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 drop-shadow-sm">Settings</h1>
+                <p className="mt-1 text-gray-800 drop-shadow-sm">
+                  Configure model performance, detection alerts and regions of interest
+                </p>
+                      </div>
+              <div 
+                className="flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border-2 ml-6"
+                style={{
+                  backdropFilter: 'blur(15px)',
+                  background: 'linear-gradient(to right, rgba(30, 58, 138, 0.9), rgba(59, 130, 246, 0.9))',
+                  borderColor: 'rgba(255, 255, 255, 0.8)',
+                  boxShadow: '0 15px 30px -8px rgba(30, 58, 138, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6)'
+                }}
+              >
+                <Bell className="w-8 h-8 text-white drop-shadow-lg" />
+                <div className="flex flex-col items-center">
+                  <span className="text-2xl font-bold text-white drop-shadow-lg">
+                    {getTotalActiveAlertsCount()}
+                              </span>
+                  <span className="text-xs font-medium text-white/90 drop-shadow-md">
+                    Active Alerts
+                          </span>
+                        </div>
+                    </div>
+                </div>
+              </div>
+            </div>
 
-      {/* Sensitivity Control */}
-      <SensitivitySection
-        sensitivity={sensitivity}
-        setSensitivity={setSensitivity}
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+        {/* Glass Container for all sections with EXTREME effects */}
+            <div className="space-y-4">
+          {/* Model Performance Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+                      style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+                      }}
+                      onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <ModelPerformanceSection
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
+                  </div>
+
+          {/* Sensitivity Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <SensitivitySection
+              sensitivity={sensitivity}
+              setSensitivity={setSensitivity}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
+                          </div>
 
       {/* Movement Tracking */}
-      <MovementTrackingSection
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <MovementTrackingSection
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+              />
+            </div>
 
-      {/* Focus Duration Control */}
-      <FocusDurationSection
-        focusDuration={focusDuration}
-        setFocusDuration={setFocusDuration}
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+          {/* Focus Duration Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <FocusDurationSection
+              focusDuration={focusDuration}
+              setFocusDuration={setFocusDuration}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
+                </div>
 
       {/* Alert Timeout Settings */}
-      <AlertTimeoutSection
-        alertTimeout={alertTimeout}
-        setAlertTimeout={setAlertTimeout}
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <AlertTimeoutSection
+              alertTimeout={alertTimeout}
+              setAlertTimeout={setAlertTimeout}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
+                </div>
 
       {/* Global Region of Interest Control */}
-      <RegionOfInterestSection
-        regionOfInterest={regionOfInterest}
-        roiVisibility={roiVisibility}
-        setRoiVisibility={setRoiVisibility}
-        toggleAllRegions={toggleAllRegions}
-        getRoiEnabledCount={getRoiEnabledCount}
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <RegionOfInterestSection
+              regionOfInterest={regionOfInterest}
+              roiVisibility={roiVisibility}
+              setRoiVisibility={setRoiVisibility}
+              toggleAllRegions={toggleAllRegions}
+              getRoiEnabledCount={getRoiEnabledCount}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+              />
+            </div>
 
       {/* Detection Classes Grid */}
-      <DetectionClassesGrid
-        regionOfInterest={regionOfInterest}
-        alerts={alerts}
-        handleRegionToggle={handleRegionToggle}
-        handleAlertToggle={handleAlertToggle}
-        getActiveAlertsCount={getActiveAlertsCount}
-        getConfiguredClassesCount={getConfiguredClassesCount}
-        isUserEnabledForVoiceDropDown={isUserEnabledForVoiceDropDown}
-        collapsedSections={collapsedSections}
-        toggleSection={toggleSection}
-      />
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <DetectionClassesGrid
+              regionOfInterest={regionOfInterest}
+              alerts={alerts}
+              handleRegionToggle={handleRegionToggle}
+              handleAlertToggle={handleAlertToggle}
+              getActiveAlertsCount={getActiveAlertsCount}
+              getConfiguredClassesCount={getConfiguredClassesCount}
+              isUserEnabledForVoiceDropDown={isUserEnabledForVoiceDropDown}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+                      />
+                    </div>
 
-      {/* Summary Card */}
-      <ConfigurationSummary
-        getRoiEnabledCount={getRoiEnabledCount}
-        getTotalActiveAlertsCount={getTotalActiveAlertsCount}
-        getConfiguredClassesCount={getConfiguredClassesCount}
-      />
-    </>
+          {/* Summary Card */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <ConfigurationSummary
+              getRoiEnabledCount={getRoiEnabledCount}
+              getTotalActiveAlertsCount={getTotalActiveAlertsCount}
+              getConfiguredClassesCount={getConfiguredClassesCount}
+            />
+                              </div>
+                            </div>
+                          </div>
+                    </div>
   );
 }
+

@@ -1,6 +1,5 @@
 import { useRuntime } from "@/contexts/RuntimeContext.jsx";
 import {
-  Card,
   CardContent,
   CardDescription,
   CardHeader,
@@ -51,8 +50,8 @@ export default function ModelPerformanceSection({
           "WebGL backend with GPU acceleration - enhanced features coming soon",
         icon: Rocket,
         color: "text-purple-600",
-        bgColor: "bg-purple-50",
-        borderColor: "border-purple-200",
+        bgColor: "bg-gradient-to-br from-purple-50/80 to-pink-50/80 backdrop-blur-sm",
+        borderColor: "border-purple-200/50",
         disabled: false,
         maxFps: null, // Unlimited FPS
       },
@@ -64,9 +63,9 @@ export default function ModelPerformanceSection({
         details:
           "WebGL backend with GPU acceleration - fastest inference speed with consistent 15 FPS limit",
         icon: Zap,
-        color: "text-green-600",
-        bgColor: "bg-green-50",
-        borderColor: "border-green-200",
+        color: "text-emerald-600",
+        bgColor: "bg-gradient-to-br from-emerald-50/80 to-green-50/80 backdrop-blur-sm",
+        borderColor: "border-emerald-200/50",
         disabled: false,
         maxFps: 15, // Always 15 FPS limit for Amazing mode
       },
@@ -78,8 +77,8 @@ export default function ModelPerformanceSection({
           "WebAssembly backend with CPU processing - balanced performance",
         icon: Cpu,
         color: "text-blue-600",
-        bgColor: "bg-blue-50",
-        borderColor: "border-blue-200",
+        bgColor: "bg-gradient-to-br from-blue-50/80 to-cyan-50/80 backdrop-blur-sm",
+        borderColor: "border-blue-200/50",
         disabled: false,
         maxFps: null, // Conservative FPS for CPU mode
       },
@@ -258,26 +257,16 @@ export default function ModelPerformanceSection({
   };
 
   return (
-    <Card>
+    <>
       <CardHeader
-        className="p-4 cursor-pointer sm:p-6"
+        className="p-4 cursor-pointer sm:p-6 hover:bg-white/10 transition-all duration-200 rounded-t-2xl"
         onClick={() => toggleSection("modelPerformance")}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Monitor className="w-8 h-8 sm:w-7 sm:h-7" />
-            <div>
-              <CardTitle>Model Performance</CardTitle>
-              <CardDescription>
-                Choose between different processing backends -{" "}
-                {getRuntimeLabel(runtime)} active
-              </CardDescription>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="relative">
+          <div className="absolute top-0 right-0">
             <Badge
               variant="outline"
-              className="flex items-center gap-2 text-xs"
+              className="flex items-center gap-2 text-xs bg-white/30 border-white/40 backdrop-blur-sm"
             >
               {(() => {
                 const currentLevel = performanceLevels[modelPerformance];
@@ -294,16 +283,28 @@ export default function ModelPerformanceSection({
                 );
               })()}
             </Badge>
+          </div>
+          <div className="absolute bottom-0 right-0">
             {collapsedSections.modelPerformance ? (
               <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
             ) : (
               <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
             )}
           </div>
+          <div className="flex gap-4 pr-20 pb-10">
+            <Monitor className="w-16 h-16 sm:w-14 sm:h-14 drop-shadow-lg text-gray-900" />
+            <div>
+              <CardTitle className="text-gray-950 text-xl">Model Performance</CardTitle>
+              <CardDescription className="text-gray-900 mt-1">
+                Choose between different processing backends -{" "}
+                {getRuntimeLabel(runtime)} active
+              </CardDescription>
+            </div>
+          </div>
         </div>
       </CardHeader>
       {!collapsedSections.modelPerformance && (
-        <CardContent>
+        <CardContent className="">
           <div className="space-y-6">
             <RadioGroup
               value={modelPerformance}
@@ -319,10 +320,10 @@ export default function ModelPerformanceSection({
                 return (
                   <div
                     key={key}
-                    className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
+                    className={`relative rounded-xl border-2 p-4 cursor-pointer transition-all duration-300 hover:shadow-lg ${
                       isSelected
-                        ? `${level.borderColor} ${level.bgColor}`
-                        : "border-gray-200 hover:border-gray-300"
+                        ? `${level.borderColor} ${level.bgColor} shadow-md`
+                        : "border-white/40 bg-white/20 hover:bg-white/30"
                     } ${
                       level.disabled ? "opacity-50 cursor-not-allowed" : ""
                     }`}
@@ -338,31 +339,33 @@ export default function ModelPerformanceSection({
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`p-2 rounded-lg ${level.bgColor}`}
+                              className={`p-2 rounded-lg ${
+                                isSelected ? level.bgColor : "bg-white/30"
+                              }`}
                             >
                               {isChanging ? (
                                 <Loader2 className="w-8 h-8 text-blue-600 sm:w-7 sm:h-7 animate-spin" />
                               ) : (
                                 <IconComponent
-                                  className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`}
+                                  className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color} drop-shadow-sm`}
                                 />
                               )}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold">
+                                <span className="font-semibold text-gray-950">
                                   {level.label}
                                 </span>
                                 {isSelected && (
                                   <Badge
                                     variant="secondary"
-                                    className="text-xs"
+                                    className="text-xs bg-white/50"
                                   >
                                     Active
                                   </Badge>
                                 )}
                               </div>
-                              <p className="text-sm text-muted-foreground">
+                              <p className="text-sm text-gray-900">
                                 {level.description}
                               </p>
                             </div>
@@ -377,26 +380,26 @@ export default function ModelPerformanceSection({
 
             {/* System Information */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="p-4 rounded-lg bg-gray-50">
-                <h4 className="mb-2 text-sm font-medium">Current Setup</h4>
+              <div className="p-4 rounded-xl bg-white/30 border border-white/40 shadow-sm">
+                <h4 className="mb-2 text-sm font-medium text-gray-950">Current Setup</h4>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Backend:</span>
-                    <span className="font-medium">
+                    <span className="text-gray-900">Backend:</span>
+                    <span className="font-medium text-gray-950">
                       {getBackendLabel(runtime)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Mode:</span>
-                    <span className="font-medium">
+                    <span className="text-gray-900">Mode:</span>
+                    <span className="font-medium text-gray-950">
                       {performanceLevels[modelPerformance]?.label}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Status:</span>
+                    <span className="text-gray-900">Status:</span>
                     <Badge
                       variant={isChangingBackend ? "secondary" : "default"}
-                      className="text-xs"
+                      className="text-xs bg-white/50"
                     >
                       {isChangingBackend ? "Switching..." : "Ready"}
                     </Badge>
@@ -404,48 +407,48 @@ export default function ModelPerformanceSection({
                 </div>
               </div>
 
-              <div className="p-4 rounded-lg bg-gray-50">
-                <h4 className="mb-2 text-sm font-medium">Memory Usage</h4>
+              <div className="p-4 rounded-xl bg-white/30 border border-white/40 shadow-sm">
+                <h4 className="mb-2 text-sm font-medium text-gray-800">Memory Usage</h4>
                 <div className="space-y-1 text-sm">
                   {memoryInfo ? (
                     <>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">
+                        <span className="text-gray-600">
                           Tensors:
                         </span>
-                        <span className="font-medium">
+                        <span className="font-medium text-gray-800">
                           {memoryInfo.numTensors}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">Memory:</span>
-                        <span className="font-medium">
+                        <span className="text-gray-600">Memory:</span>
+                        <span className="font-medium text-gray-800">
                           {Math.round(memoryInfo.numBytes / 1024 / 1024)}MB
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">GPU:</span>
-                        <span className="font-medium">
+                        <span className="text-gray-600">GPU:</span>
+                        <span className="font-medium text-gray-800">
                           {runtime === "webgl" ? "Active" : "Inactive"}
                         </span>
                       </div>
                     </>
                   ) : (
-                    <div className="text-muted-foreground">Loading...</div>
+                    <div className="text-gray-600">Loading...</div>
                   )}
                 </div>
               </div>
             </div>
 
             {/* Performance Metrics */}
-            <div className="p-4 border border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-green-50">
+            <div className="p-4 border border-blue-200/50 rounded-xl bg-gradient-to-r from-blue-50/80 to-emerald-50/80 shadow-sm">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-sm font-medium text-blue-900">
                   Historical Performance Data
                 </h4>
                 <Badge
                   variant="secondary"
-                  className="text-xs text-blue-700 bg-blue-100"
+                  className="text-xs text-blue-700 bg-blue-100/80"
                 >
                   Detection Paused
                 </Badge>
@@ -459,13 +462,13 @@ export default function ModelPerformanceSection({
                   <>
                     <div className="flex justify-between">
                       <span className="text-blue-700">Avg FPS:</span>
-                      <span className="font-medium text-green-700">
+                      <span className="font-medium text-emerald-700">
                         {performanceData.fps}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-blue-700">Avg Frame Time:</span>
-                      <span className="font-medium text-green-700">
+                      <span className="font-medium text-emerald-700">
                         {performanceData.frame_runtime}ms
                       </span>
                     </div>
@@ -473,12 +476,12 @@ export default function ModelPerformanceSection({
                       <span className="text-blue-700">Quality:</span>
                       <Badge
                         variant="outline"
-                        className={`text-xs ${
+                        className={`text-xs backdrop-blur-sm ${
                           parseFloat(performanceData.fps) >= 20
-                            ? "bg-green-100 text-green-700"
+                            ? "bg-emerald-100/80 text-emerald-700 border-emerald-200/50"
                             : parseFloat(performanceData.fps) >= 10
-                            ? "bg-yellow-100 text-yellow-700"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-yellow-100/80 text-yellow-700 border-yellow-200/50"
+                            : "bg-red-100/80 text-red-700 border-red-200/50"
                         }`}
                       >
                         {parseFloat(performanceData.fps) >= 20
@@ -518,6 +521,6 @@ export default function ModelPerformanceSection({
           </div>
         </CardContent>
       )}
-    </Card>
+    </>
   );
 } 

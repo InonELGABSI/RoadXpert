@@ -94,7 +94,7 @@ export default function DetectionClassesGrid({
         
         icons.push({
           icon: IconComponent,
-          color: "text-green-600",
+          color: "text-emerald-600",
           label: alertType.name
         });
       }
@@ -104,31 +104,33 @@ export default function DetectionClassesGrid({
   };
 
   return (
-    <Card>
+    <>
       <CardHeader
-        className="p-4 cursor-pointer sm:p-6"
+        className="p-4 cursor-pointer sm:p-6 hover:bg-white/10 transition-all duration-200 rounded-t-2xl"
         onClick={() => toggleSection("detectionClasses")}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Bell className="w-8 h-8 sm:w-7 sm:h-7" />
-            <div>
-              <CardTitle>Detection Classes Configuration</CardTitle>
-              <CardDescription>
-                Configure individual alert settings for each detection class
-              </CardDescription>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs">
+        <div className="relative">
+          <div className="absolute top-0 right-0">
+            <Badge variant="outline" className="text-xs bg-white/30 border-white/40">
               {getConfiguredClassesCount()}/{detectionClasses.length}{" "}
               Configured
             </Badge>
+          </div>
+          <div className="absolute bottom-0 right-0">
             {collapsedSections.detectionClasses ? (
               <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
             ) : (
               <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
             )}
+          </div>
+          <div className="flex gap-4 pr-20 pb-10">
+            <Bell className="w-16 h-16 sm:w-14 sm:h-14 drop-shadow-lg text-gray-900" />
+            <div>
+              <CardTitle className="text-gray-950 text-xl">Detection Classes Configuration</CardTitle>
+              <CardDescription className="text-gray-900 mt-1">
+                Configure individual alert settings for each detection class
+              </CardDescription>
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -140,21 +142,21 @@ export default function DetectionClassesGrid({
               const statusIcons = getStatusIcons(detectionClass);
               
               return (
-                <Card key={detectionClass.id} className="relative">
+                <Card key={detectionClass.id} className="relative bg-white/30 border border-white/40 shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl">
                   {/* Collapsible Card Header */}
                   <CardHeader 
-                    className="pb-2 cursor-pointer"
+                    className="pb-2 cursor-pointer hover:bg-white/10 transition-all duration-200 rounded-t-xl"
                     onClick={() => toggleCard(detectionClass.id)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="text-2xl">{detectionClass.icon}</div>
+                        <div className="text-2xl drop-shadow-sm">{detectionClass.icon}</div>
                         <div>
-                          <CardTitle className="text-lg">
+                          <CardTitle className="text-lg text-gray-950">
                             {detectionClass.name}
                           </CardTitle>
                           <Badge
-                            className={detectionClass.color}
+                            className={`${detectionClass.color}`}
                             variant="secondary"
                           >
                             Class {detectionClass.id}
@@ -163,7 +165,7 @@ export default function DetectionClassesGrid({
                       </div>
                       <div className="flex items-center gap-2">
                         {getActiveAlertsCount(detectionClass.id) > 0 && (
-                          <Badge variant="default" className="bg-green-500">
+                          <Badge variant="default" className="bg-emerald-500/80 border border-emerald-400/50">
                             {getActiveAlertsCount(detectionClass.id)} Active
                           </Badge>
                         )}
@@ -184,16 +186,16 @@ export default function DetectionClassesGrid({
                             return (
                               <div 
                                 key={index}
-                                className="flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-gray-100"
+                                className="flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-white/40 border border-white/30 shadow-sm"
                                 title={statusIcon.label}
                               >
-                                <IconComponent className={`w-3 h-3 ${statusIcon.color}`} />
-                                <span className="text-gray-600">{statusIcon.label}</span>
+                                <IconComponent className={`w-3 h-3 ${statusIcon.color} drop-shadow-sm`} />
+                                <span className="text-gray-700 font-medium">{statusIcon.label}</span>
                               </div>
                             );
                           })
                         ) : (
-                          <div className="text-xs text-gray-500">No alerts configured</div>
+                          <div className="text-xs text-gray-500 bg-white/30 px-2 py-1 rounded-full">No alerts configured</div>
                         )}
                       </div>
                     )}
@@ -203,10 +205,10 @@ export default function DetectionClassesGrid({
                   {!isCardCollapsed && (
                     <CardContent className="space-y-4">
                       {/* Region of Interest Toggle */}
-                      <div className="flex items-center justify-between p-4 rounded-lg sm:p-3 bg-gray-50">
+                      <div className="flex items-center justify-between p-4 rounded-xl sm:p-3 bg-white/40 border border-white/30 shadow-sm">
                         <div className="flex items-center gap-3 sm:gap-2">
-                          <Globe className="text-gray-600 w-7 h-7 sm:w-6 sm:h-6" />
-                          <Label className="text-sm font-medium">
+                          <Globe className="text-gray-600 w-7 h-7 sm:w-6 sm:h-6 drop-shadow-sm" />
+                          <Label className="text-sm font-medium text-gray-950">
                             Region of Interest{getRoiAreaForClass(detectionClass)}
                           </Label>
                         </div>
@@ -218,11 +220,11 @@ export default function DetectionClassesGrid({
                         />
                       </div>
 
-                      <Separator />
+                      <Separator className="bg-white/30" />
 
                       {/* Alert Types */}
                       <div className="space-y-4 sm:space-y-3">
-                        <Label className="text-sm font-medium text-gray-700">
+                        <Label className="text-sm font-medium text-gray-950">
                           Alert Types
                         </Label>
                         {alertTypes.map((alertType) => {
@@ -242,19 +244,19 @@ export default function DetectionClassesGrid({
                           return (
                             <div
                               key={alertType.id}
-                              className="flex items-center justify-between p-2 rounded-lg sm:p-0 hover:bg-gray-50 sm:hover:bg-transparent touch-manipulation"
+                              className="flex items-center justify-between p-2 rounded-xl sm:p-0 hover:bg-white/20 sm:hover:bg-transparent touch-manipulation transition-all duration-200"
                             >
                               <div className="flex items-center gap-4 sm:gap-3">
                                 <IconComponent
-                                  className={`w-7 h-7 sm:w-6 sm:h-6 ${
+                                  className={`w-7 h-7 sm:w-6 sm:h-6 drop-shadow-sm ${
                                     isActive ? "text-blue-600" : "text-gray-400"
                                   }`}
                                 />
                                 <div>
-                                  <Label className="text-sm font-medium cursor-pointer">
+                                  <Label className="text-sm font-medium cursor-pointer text-gray-950">
                                     {alertType.name}
                                   </Label>
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="text-xs text-gray-900">
                                     {alertType.description}
                                   </p>
                                 </div>
@@ -276,7 +278,7 @@ export default function DetectionClassesGrid({
                       {/* Voice Mode Selector */}
                       {isUserEnabledForVoiceDropDown(detectionClass.englishName) && (
                         <div className="pt-2">
-                          <Label className="block mb-1 text-sm font-medium text-gray-700">
+                          <Label className="block mb-1 text-sm font-medium text-gray-950">
                             Voice Mode
                           </Label>
                           <VoiceModeSelector classId={detectionClass.id} />
@@ -290,6 +292,6 @@ export default function DetectionClassesGrid({
           </div>
         </CardContent>
       )}
-    </Card>
+    </>
   );
 } 

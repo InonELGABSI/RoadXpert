@@ -71,9 +71,9 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
-    /* Force dark background for camera interface */
-    background: linear-gradient(to bottom, rgb(23 23 23), rgb(23 23 23)) !important;
+    @apply text-foreground;
+    /* Allow custom backgrounds to show through - no default background */
+    background: transparent !important;
   }
   
   /* Ensure proper backdrop filter support */
