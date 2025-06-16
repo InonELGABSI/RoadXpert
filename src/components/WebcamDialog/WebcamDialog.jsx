@@ -227,7 +227,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           pointerEvents: "none",
         };
       } else {
-        // Vertical video - fit to height as max
+        // Vertical video - fit to height as max, allow horizontal overflow
         return {
           position: "absolute",
           top: "50%",
@@ -235,7 +235,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           transform: "translate(-50%, -50%)",
           height: "100%",
           width: "auto",
-          maxWidth: "100%",
+          // Remove maxWidth to allow horizontal overflow for square canvas
           pointerEvents: "none",
         };
       }
