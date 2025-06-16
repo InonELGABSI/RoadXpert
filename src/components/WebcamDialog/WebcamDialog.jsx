@@ -10,6 +10,7 @@ import * as tf from "@tensorflow/tfjs";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(true);
+  const [cameraViewMode, setCameraViewMode] = useState('contain'); // 'contain' or 'cover'
   const webcam = new Webcam();
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
@@ -48,10 +49,6 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       
       const currentLevel = performanceLevels[savedPerformanceLevel];
       const maxFps = currentLevel?.maxFps;
-      
-      if (maxFps) {
-    
-      }
       
       return maxFps;
     } catch (error) {
@@ -94,6 +91,11 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     }
   };
 
+  // Handle camera view mode toggle
+  const handleCameraViewToggle = () => {
+    setCameraViewMode(prevMode => prevMode === 'contain' ? 'cover' : 'contain');
+  };
+
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => {
@@ -119,421 +121,157 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     }
   }, [model.net, runtime, open]);
 
-  // Update movement tracking state and refresh icons when state changes
+  // Update movement tracking state when state changes
   useEffect(() => {
-    // Update global state
+    // Update global state for any components that need it
     window.movementTrackingState = {
       enabled: isMovementTrackingEnabled,
       isMoving: isUserOnMove
     };
-    
-    // Refresh movement icons if speed chip exists
-    const movementAlertsElement = document.getElementById('movement-alerts');
-    const voiceIconElement = document.getElementById('voice-icon');
-    const focusIconElement = document.getElementById('focus-icon');
-    
-    if (movementAlertsElement && voiceIconElement && focusIconElement) {
-      const alertsActive = isMovementTrackingEnabled && isUserOnMove;
-      
-      // Always show movement alerts container but with opacity based on tracking state
-      movementAlertsElement.style.display = 'flex';
-      movementAlertsElement.style.opacity = isMovementTrackingEnabled ? '1' : '0.4';
-      
-      // Update icon colors: gray when disabled, red when enabled but stationary, green when enabled and moving
-      const iconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
-      voiceIconElement.style.background = iconColor;
-      focusIconElement.style.background = iconColor;
-    }
   }, [isMovementTrackingEnabled, isUserOnMove]);
 
-  // Create FPS chip that doesn't cause re-renders
+  // Force re-render when camera view mode changes or video dimensions change
   useEffect(() => {
-    // Add custom CSS animations for the chips
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes chip-pulse {
-        0%, 100% {
-          opacity: 1;
-          transform: scale(1);
-        }
-        50% {
-          opacity: 0.7;
-          transform: scale(1.15);
-        }
-      }
-      
-      @keyframes chip-glow {
-        0%, 100% {
-          filter: brightness(1) drop-shadow(0 0 8px rgba(255, 255, 255, 0.2));
-        }
-        50% {
-          filter: brightness(1.1) drop-shadow(0 0 12px rgba(255, 255, 255, 0.3));
-        }
-      }
-      
-      .chip-enter {
-        animation: chip-slide-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-      }
-      
-      @keyframes chip-slide-in {
-        from {
-          opacity: 0;
-          transform: translateX(-100%) scale(0.8);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0) scale(1);
-        }
-      }
-    `;
-    document.head.appendChild(style);
-
-    // Create FPS chip element directly in DOM (positioned on the left)
-    const fpsChip = document.createElement('div');
-    fpsChip.id = 'fps-chip';
-    fpsChip.style.cssText = `
-      position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
-      left: calc(20px + env(safe-area-inset-left));
-      z-index: 10000;
-      pointer-events: none;
-      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
-      backdrop-filter: blur(16px) saturate(180%);
-      border-radius: 16px;
-      padding: 8px 16px;
-      color: white;
-      font-size: 13px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 
-        0 8px 32px rgba(0, 0, 0, 0.3),
-        0 1px 0 rgba(255, 255, 255, 0.1) inset,
-        0 -1px 0 rgba(0, 0, 0, 0.2) inset;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      transform: translateY(0);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      min-width: 80px;
-      height: 40px;
-    `;
-    
-    fpsChip.innerHTML = `
-      <div style="
-        width: 8px;
-        height: 8px;
-        background: linear-gradient(45deg, #10b981, #6ee7b7);
-        border-radius: 50%;
-        animation: chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
-      "></div>
-      <span id="fps-value" style="
-        font-weight: 600; 
-        color: #f8fafc;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        letter-spacing: 0.5px;
-      ">0 FPS</span>
-    `;
-    
-    document.body.appendChild(fpsChip);
-
-    // Create Speed chip element directly in DOM (positioned on the right)
-    const speedChip = document.createElement('div');
-    speedChip.id = 'speed-chip';
-    speedChip.style.cssText = `
-      position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
-      right: calc(20px + env(safe-area-inset-right));
-      z-index: 10000;
-      pointer-events: none;
-      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.9));
-      backdrop-filter: blur(16px) saturate(180%);
-      border-radius: 16px;
-      padding: 8px 16px;
-      color: white;
-      font-size: 13px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 
-        0 8px 32px rgba(0, 0, 0, 0.3),
-        0 1px 0 rgba(255, 255, 255, 0.1) inset,
-        0 -1px 0 rgba(0, 0, 0, 0.2) inset;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      transform: translateY(0);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      min-width: 95px;
-      height: 40px;
-    `;
-    
-    speedChip.innerHTML = `
-      <div id="speed-indicator" style="
-        width: 8px;
-        height: 8px;
-        background: linear-gradient(45deg, #f59e0b, #fbbf24);
-        border-radius: 50%;
-        animation: chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
-      "></div>
-      <span id="speed-value" style="
-        font-weight: 600; 
-        color: #f8fafc;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        letter-spacing: 0.5px;
-      ">Loading...</span>
-    `;
-    
-    // Create movement alerts container dynamically
-    const movementAlerts = document.createElement('div');
-    movementAlerts.id = 'movement-alerts';
-    
-    movementAlerts.style.cssText = `
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      opacity: ${isMovementTrackingEnabled ? '1' : '0.4'};
-    `;
-    
-    // Create voice icon
-    const voiceIcon = document.createElement('div');
-    voiceIcon.id = 'voice-icon';
-    const voiceIconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
-    voiceIcon.style.cssText = `
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: ${voiceIconColor};
-      transition: all 0.3s ease;
-    `;
-    voiceIcon.innerHTML = `
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-      </svg>
-    `;
-    
-    // Create focus icon
-    const focusIcon = document.createElement('div');
-    focusIcon.id = 'focus-icon';
-    const focusIconColor = !isMovementTrackingEnabled ? '#6b7280' : (isUserOnMove ? '#10b981' : '#ef4444');
-    focusIcon.style.cssText = `
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: ${focusIconColor};
-      transition: all 0.3s ease;
-    `;
-    focusIcon.innerHTML = `
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"></circle>
-        <circle cx="12" cy="12" r="6"></circle>
-        <circle cx="12" cy="12" r="2"></circle>
-      </svg>
-    `;
-    
-    // Append icons to movement alerts container
-    movementAlerts.appendChild(voiceIcon);
-    movementAlerts.appendChild(focusIcon);
-    
-    // Append movement alerts to speed chip
-    speedChip.appendChild(movementAlerts);
-    
-    document.body.appendChild(speedChip);
-    
-    // Show speed chip immediately with loading state and entrance animation
-    speedChip.style.display = 'flex';
-    speedChip.classList.add('chip-enter');
-    
-    // Trigger speed chip update with latest GPS data (if available)
-    setTimeout(() => {
-      if (window.triggerSpeedChipUpdate && typeof window.triggerSpeedChipUpdate === 'function') {
-        window.triggerSpeedChipUpdate();
-      }
-    }, 100); // Small delay to ensure DOM elements are ready
-    
-    // FPS tracking variables
-    let fpsTracker = { count: 0, sum: 0, lastUpdate: Date.now() };
-    
-    // Global function to update FPS without React re-renders
-    window.updateVideoFps = (newFps) => {
-      // Validate the FPS value
-      const fpsValue = parseFloat(newFps);
-      if (isNaN(fpsValue) || fpsValue <= 0) {
-        console.warn('Invalid FPS value received:', newFps);
-        return;
-      }
-      
-      fpsTracker.count++;
-      fpsTracker.sum += fpsValue;
-      
-      const now = Date.now();
-      if (fpsTracker.count >= 15 || (now - fpsTracker.lastUpdate) > 2000) {
-        const avgFps = (fpsTracker.sum / fpsTracker.count).toFixed(1);
-        const fpsValueElement = document.getElementById('fps-value');
-        const fpsIndicator = fpsChip.querySelector('div');
-        
-        if (fpsValueElement && fpsIndicator) {
-          fpsValueElement.textContent = `${avgFps} FPS`;
-          
-          // Update color and gradient based on FPS with modern styling
-          if (parseFloat(avgFps) >= 20) {
-            // Excellent - Green gradient
-            fpsValueElement.style.color = '#ecfdf5';
-            fpsIndicator.style.background = 'linear-gradient(45deg, #10b981, #6ee7b7)';
-            fpsIndicator.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.6)';
-          } else if (parseFloat(avgFps) >= 10) {
-            // Good - Amber gradient
-            fpsValueElement.style.color = '#fffbeb';
-            fpsIndicator.style.background = 'linear-gradient(45deg, #f59e0b, #fbbf24)';
-            fpsIndicator.style.boxShadow = '0 0 12px rgba(245, 158, 11, 0.6)';
-          } else {
-            // Poor - Red gradient
-            fpsValueElement.style.color = '#fef2f2';
-            fpsIndicator.style.background = 'linear-gradient(45deg, #ef4444, #f87171)';
-            fpsIndicator.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.6)';
-          }
-        }
-        
-        // Add entrance animation if chip was hidden
-        if (fpsChip.style.display === 'none') {
-          fpsChip.classList.add('chip-enter');
-        }
-        fpsChip.style.display = 'flex';
-        
-        // Reset tracker
-        fpsTracker = { count: 0, sum: 0, lastUpdate: now };
+    const handleResize = () => {
+      // Force a re-render to recalculate canvas styles
+      if (WebcamRef.current && cameraViewMode === 'cover') {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
       }
     };
 
-    // Global function to update Speed without React re-renders
-    window.updateLocationSpeed = (speed, isMoving) => {
-      const speedValueElement = document.getElementById('speed-value');
-      const speedIndicatorElement = document.getElementById('speed-indicator');
-      const movementAlertsElement = document.getElementById('movement-alerts');
-      const voiceIconElement = document.getElementById('voice-icon');
-      const focusIconElement = document.getElementById('focus-icon');
-      
-      if (speedValueElement && speedIndicatorElement) {
-        speedValueElement.textContent = `${speed.toFixed(1)} km/h`;
-        
-        // Update color and animation based on movement with modern styling
-        if (isMoving) {
-          // Moving - Green gradient
-          speedValueElement.style.color = '#ecfdf5';
-          speedIndicatorElement.style.background = 'linear-gradient(45deg, #10b981, #6ee7b7)';
-          speedIndicatorElement.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.6)';
-          speedIndicatorElement.style.animation = 'chip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite';
-        } else {
-          // Not moving - Red gradient
-          speedValueElement.style.color = '#fef2f2';
-          speedIndicatorElement.style.background = 'linear-gradient(45deg, #ef4444, #f87171)';
-          speedIndicatorElement.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.6)';
-          speedIndicatorElement.style.animation = 'none';
-        }
-      }
-      
-      // Update movement alert icons using stored state
-      if (movementAlertsElement && voiceIconElement && focusIconElement) {
-        const isTrackingEnabled = window.movementTrackingState?.enabled || false;
-        const isMoving = window.movementTrackingState?.isMoving || false;
-        
-        // Always show movement alerts container but with opacity based on tracking state
-        movementAlertsElement.style.display = 'flex';
-        movementAlertsElement.style.opacity = isTrackingEnabled ? '1' : '0.4';
-        
-        // Update icon colors: gray when disabled, red when enabled but stationary, green when enabled and moving
-        const iconColor = !isTrackingEnabled ? '#6b7280' : (isMoving ? '#10b981' : '#ef4444');
-        voiceIconElement.style.background = iconColor;
-        focusIconElement.style.background = iconColor;
-      }
-      
-      // Show speed chip if it was hidden
-      if (speedChip.style.display === 'none') {
-        speedChip.classList.add('chip-enter');
-      }
-      speedChip.style.display = 'flex';
-    };
-
-    // Global function to trigger speed chip update
-    window.triggerSpeedChipUpdate = () => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const speed = position.coords.speed || 0; // m/s
-            const speedKmh = speed * 3.6; // Convert to km/h
-            const isMoving = speedKmh > 1; // Consider moving if speed > 1 km/h
-            window.updateLocationSpeed(speedKmh, isMoving);
-          },
-          (error) => {
-            console.warn('Geolocation error:', error);
-            // Show default state if geolocation fails
-            window.updateLocationSpeed(0, false);
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 60000
-          }
-        );
-      } else {
-        console.warn('Geolocation not supported');
-        window.updateLocationSpeed(0, false);
+    const handleVideoResize = () => {
+      if (cameraRef.current && WebcamRef.current && cameraViewMode === 'cover') {
+        // Wait a bit for video dimensions to be available
+        setTimeout(() => {
+          const newStyles = getCanvasStyles();
+          Object.assign(WebcamRef.current.style, newStyles);
+        }, 100);
       }
     };
 
-    // Cleanup function to remove chips on unmount
+    // Listen for window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Listen for video metadata loaded (when video dimensions become available)
+    if (cameraRef.current) {
+      cameraRef.current.addEventListener('loadedmetadata', handleVideoResize);
+      cameraRef.current.addEventListener('resize', handleVideoResize);
+    }
+
     return () => {
-      const existingFpsChip = document.getElementById('fps-chip');
-      const existingSpeedChip = document.getElementById('speed-chip');
-      
-      if (existingFpsChip) {
-        existingFpsChip.remove();
-      }
-      
-      if (existingSpeedChip) {
-        existingSpeedChip.remove();
-      }
-      
-      // Remove global functions
-      delete window.updateVideoFps;
-      delete window.updateLocationSpeed;
-      delete window.triggerSpeedChipUpdate;
-      delete window.movementTrackingState;
-      
-      // Remove style
-      if (style.parentNode) {
-        style.parentNode.removeChild(style);
+      window.removeEventListener('resize', handleResize);
+      if (cameraRef.current) {
+        cameraRef.current.removeEventListener('loadedmetadata', handleVideoResize);
+        cameraRef.current.removeEventListener('resize', handleVideoResize);
       }
     };
-  }, []);
+  }, [cameraViewMode]);
+
+  // Get video and canvas styles based on view mode
+  const getVideoStyles = () => {
+    const baseStyles = {
+      pointerEvents: "none",
+      backgroundColor: "transparent",
+    };
+
+    if (cameraViewMode === 'contain') {
+      return {
+        ...baseStyles,
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+      };
+    } else {
+      return {
+        ...baseStyles,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+      };
+    }
+  };
+
+  const getCanvasStyles = () => {
+    if (cameraViewMode === 'contain') {
+      return {
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        transform: "translate(-50%, -50%)",
+        maxWidth: "100%",
+        maxHeight: "100%",
+        width: "auto",
+        height: "auto",
+        pointerEvents: "none",
+      };
+    } else {
+      // For cover mode, we need to calculate the proper canvas dimensions
+      // to match the video's visible area after cropping
+      const video = cameraRef.current;
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+        // Fallback if video dimensions aren't available yet
+        return {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          pointerEvents: "none",
+        };
+      }
+
+      // Get the container dimensions (screen dimensions)
+      const containerWidth = window.innerWidth;
+      const containerHeight = window.innerHeight;
+      
+      // Calculate video aspect ratio
+      const videoAspectRatio = video.videoWidth / video.videoHeight;
+      const containerAspectRatio = containerWidth / containerHeight;
+      
+      let canvasWidth, canvasHeight, canvasLeft, canvasTop;
+      
+      if (videoAspectRatio > containerAspectRatio) {
+        // Video is wider than container - video will be cropped horizontally
+        // Canvas should match the container height and be centered horizontally
+        canvasHeight = containerHeight;
+        canvasWidth = containerHeight * videoAspectRatio;
+        canvasLeft = (containerWidth - canvasWidth) / 2;
+        canvasTop = 0;
+      } else {
+        // Video is taller than container - video will be cropped vertically
+        // Canvas should match the container width and be centered vertically
+        canvasWidth = containerWidth;
+        canvasHeight = containerWidth / videoAspectRatio;
+        canvasLeft = 0;
+        canvasTop = (containerHeight - canvasHeight) / 2;
+      }
+
+      return {
+        position: "absolute",
+        left: `${canvasLeft}px`,
+        top: `${canvasTop}px`,
+        width: `${canvasWidth}px`,
+        height: `${canvasHeight}px`,
+        pointerEvents: "none",
+      };
+    }
+  };
 
   return (
     <>
-      <div className="flex flex-col h-screen">
-        <TopBar />
-        <div className="flex-1 relative">
+      <div className="flex flex-col h-screen relative">
+        <TopBar 
+          cameraViewMode={cameraViewMode}
+          onCameraViewToggle={handleCameraViewToggle}
+        />
+        <div className={`flex-1 relative ${cameraViewMode === 'contain' ? 'flex items-center justify-center' : ''}`}>
           <video
             autoPlay
             muted
             playsInline
             webkit-playsinline="true"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              pointerEvents: "none",
-              backgroundColor: "#000",
-            }}
+            style={getVideoStyles()}
             ref={cameraRef}
             onPlay={() => restartDetection()}
           />
@@ -541,14 +279,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
             ref={WebcamRef}
             width={model.inputShape[1]}
             height={model.inputShape[2]}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              pointerEvents: "none",
-            }}
+            style={getCanvasStyles()}
           />
         </div>
         <ButtomBar />

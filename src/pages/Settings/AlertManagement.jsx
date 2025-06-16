@@ -44,6 +44,16 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+// Import sub-components
+import ModelPerformanceSection from "./components/ModelPerformanceSection";
+import SensitivitySection from "./components/SensitivitySection";
+import MovementTrackingSection from "./components/MovementTrackingSection";
+import FocusDurationSection from "./components/FocusDurationSection";
+import AlertTimeoutSection from "./components/AlertTimeoutSection";
+import RegionOfInterestSection from "./components/RegionOfInterestSection";
+import DetectionClassesGrid from "./components/DetectionClassesGrid";
+import ConfigurationSummary from "./components/ConfigurationSummary";
+
 export default function AlertManagement() {
   const {
     regionOfInterest,
@@ -389,982 +399,362 @@ export default function AlertManagement() {
   }, []);
 
   return (
-    <>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-          <p className="mt-1 text-gray-600">
-            Configure model performance, detection alerts and regions of
-            interest
-          </p>
-        </div>
-        <div className="flex items-center gap-1 px-1 py-0 border-2 border-green-200 rounded-lg bg-blue-50">
-          <Bell className="w-10 h-10 text-green-600 sm:w-12 sm:h-12" />
-          <div className="flex items-center gap-1">
-            <span className="mr-1 text-2xl font-bold text-green-700">
-              {getTotalActiveAlertsCount()}
-            </span>
-            <span className="text-sm font-medium text-green-600">
-              Active Alerts
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Model Performance Control */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("modelPerformance")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Monitor className="w-8 h-8 sm:w-7 sm:h-7" />
+    <div className="min-h-screen relative overflow-hidden" style={{ background: 'none' }}>
+      {/* ELEGANT 2-COLOR GRADIENT - Expanded White Center */}
+      <div 
+        className="fixed inset-0"
+        style={{
+          background: 'linear-gradient(to bottom, #000000 0%, #000000 15%, #0f172a 25%, #1e293b 35%, #4c1d95 50%, #1e293b 65%, #0f172a 75%, #000000 85%, #000000 100%)',
+          zIndex: -1000
+        }}
+      />
+      
+      {/* Subtle Enhancement for Glass Effect */}
+      <div className="fixed inset-0 -z-10">
+        {/* Very light overlay to enhance glass containers */}
+        <div 
+          className="absolute inset-0"
+          style={{
+            background: 'radial-gradient(ellipse at center, rgba(255, 255, 255, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%)'
+          }}
+        />
+        
+        {/* Subtle accent for depth */}
+        <div 
+          className="absolute top-10 left-1/2 transform -translate-x-1/2 w-96 h-32 rounded-full blur-3xl opacity-10"
+          style={{
+            background: 'linear-gradient(90deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.2) 100%)'
+          }}
+        />
+        <div 
+          className="absolute bottom-10 left-1/2 transform -translate-x-1/2 w-96 h-32 rounded-full blur-3xl opacity-10"
+          style={{
+            background: 'linear-gradient(90deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.2) 100%)'
+          }}
+        />
+                              </div>
+      
+      <div className="relative z-10 space-y-6 p-6">
+        {/* Header with EXTREME glass effect */}
+        <div className="flex items-center justify-between">
+          <div 
+            className="flex-1 rounded-2xl p-6 shadow-2xl border-2"
+            style={{
+              backdropFilter: 'blur(40px)',
+              background: 'rgba(255, 255, 255, 0.5)',
+              borderColor: 'rgba(255, 255, 255, 0.6)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)'
+            }}
+          >
+            <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Model Performance</CardTitle>
-                <CardDescription>
-                  Choose between different processing backends -{" "}
-                  {getRuntimeLabel(runtime)} active
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge
-                variant="outline"
-                className="flex items-center gap-2 text-xs"
-              >
-                {(() => {
-                  const currentLevel = performanceLevels[modelPerformance];
-                  const IconComponent = currentLevel?.icon || Monitor;
-                  return (
-                    <>
-                      <IconComponent
-                        className={`w-4 h-4 ${
-                          currentLevel?.color || "text-gray-600"
-                        }`}
-                      />
-                      {currentLevel?.label || "Loading..."}
-                    </>
-                  );
-                })()}
-              </Badge>
-              {collapsedSections.modelPerformance ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.modelPerformance && (
-          <CardContent>
-            <div className="space-y-6">
-              <RadioGroup
-                value={modelPerformance}
-                onValueChange={handlePerformanceChange}
-                className="grid grid-cols-1 gap-3"
-              >
-                {Object.entries(performanceLevels).map(([key, level]) => {
-                  const IconComponent = level.icon;
-                  const isSelected = modelPerformance === key;
-                  const isChanging =
-                    isChangingBackend && modelPerformance === key;
-
-                  return (
-                    <div
-                      key={key}
-                      className={`relative rounded-lg border-2 p-4 cursor-pointer transition-all ${
-                        isSelected
-                          ? `${level.borderColor} ${level.bgColor}`
-                          : "border-gray-200 hover:border-gray-300"
-                      } ${
-                        level.disabled ? "opacity-50 cursor-not-allowed" : ""
-                      }`}
-                    >
-                      <div className="flex items-center space-x-3">
-                        <RadioGroupItem
-                          value={key}
-                          id={key}
-                          disabled={level.disabled || isChangingBackend}
-                          className="mt-1"
-                        />
-                        <Label htmlFor={key} className="flex-1 cursor-pointer">
-                          <div className="flex items-center justify-between w-full">
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`p-2 rounded-lg ${level.bgColor}`}
-                              >
-                                {isChanging ? (
-                                  <Loader2 className="w-8 h-8 text-blue-600 sm:w-7 sm:h-7 animate-spin" />
-                                ) : (
-                                  <IconComponent
-                                    className={`w-8 h-8 sm:w-7 sm:h-7 ${level.color}`}
-                                  />
-                                )}
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold">
-                                    {level.label}
-                                  </span>
-                                  {isSelected && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-xs"
-                                    >
-                                      Active
-                                    </Badge>
-                                  )}
-                                </div>
-                                <p className="text-sm text-muted-foreground">
-                                  {level.description}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </Label>
-                      </div>
-                    </div>
-                  );
-                })}
-              </RadioGroup>
-
-              {/* System Information */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="p-4 rounded-lg bg-gray-50">
-                  <h4 className="mb-2 text-sm font-medium">Current Setup</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Backend:</span>
-                      <span className="font-medium">
-                        {getBackendLabel(runtime)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Mode:</span>
-                      <span className="font-medium">
-                        {performanceLevels[modelPerformance]?.label}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Status:</span>
-                      <Badge
-                        variant={isChangingBackend ? "secondary" : "default"}
-                        className="text-xs"
-                      >
-                        {isChangingBackend ? "Switching..." : "Ready"}
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-lg bg-gray-50">
-                  <h4 className="mb-2 text-sm font-medium">Memory Usage</h4>
-                  <div className="space-y-1 text-sm">
-                    {memoryInfo ? (
-                      <>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            Tensors:
-                          </span>
-                          <span className="font-medium">
-                            {memoryInfo.numTensors}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Memory:</span>
-                          <span className="font-medium">
-                            {Math.round(memoryInfo.numBytes / 1024 / 1024)}MB
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">GPU:</span>
-                          <span className="font-medium">
-                            {runtime === "webgl" ? "Active" : "Inactive"}
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-muted-foreground">Loading...</div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Performance Metrics */}
-              <div className="p-4 border border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-green-50">
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-blue-900">
-                    Historical Performance Data
-                  </h4>
-                  <Badge
-                    variant="secondary"
-                    className="text-xs text-blue-700 bg-blue-100"
-                  >
-                    Detection Paused
-                  </Badge>
-                </div>
-                <p className="mb-3 text-xs text-blue-600">
-                  Live detection is paused while in settings. Data shown
-                  reflects recent performance.
+                <h1 className="text-3xl font-bold text-gray-900 drop-shadow-sm">Settings</h1>
+                <p className="mt-1 text-gray-800 drop-shadow-sm">
+                  Configure model performance, detection alerts and regions of interest
                 </p>
-                <div className="space-y-1 text-sm">
-                  {performanceData.isActive ? (
-                    <>
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Avg FPS:</span>
-                        <span className="font-medium text-green-700">
-                          {performanceData.fps}
-                        </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Avg Frame Time:</span>
-                        <span className="font-medium text-green-700">
-                          {performanceData.frame_runtime}ms
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Quality:</span>
-                        <Badge
-                          variant="outline"
-                          className={`text-xs ${
-                            parseFloat(performanceData.fps) >= 20
-                              ? "bg-green-100 text-green-700"
-                              : parseFloat(performanceData.fps) >= 10
-                              ? "bg-yellow-100 text-yellow-700"
-                              : "bg-red-100 text-red-700"
-                          }`}
-                        >
-                          {parseFloat(performanceData.fps) >= 20
-                            ? "Excellent"
-                            : parseFloat(performanceData.fps) >= 10
-                            ? "Good"
-                            : "Poor"}
-                        </Badge>
-                      </div>
-                      {performanceData.sampleCount && (
-                        <div className="flex justify-between">
-                          <span className="text-blue-700">Samples:</span>
-                          <span className="font-medium text-blue-600">
-                            {performanceData.sampleCount}/10
-                            {performanceData.isHistorical && (
-                              <span className="ml-1 text-xs text-blue-500">
-                                (saved)
+              <div 
+                className="flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border-2 ml-6"
+                style={{
+                  backdropFilter: 'blur(15px)',
+                  background: 'linear-gradient(to right, rgba(30, 58, 138, 0.9), rgba(59, 130, 246, 0.9))',
+                  borderColor: 'rgba(255, 255, 255, 0.8)',
+                  boxShadow: '0 15px 30px -8px rgba(30, 58, 138, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6)'
+                }}
+              >
+                <Bell className="w-8 h-8 text-white drop-shadow-lg" />
+                <div className="flex flex-col items-center">
+                  <span className="text-2xl font-bold text-white drop-shadow-lg">
+                    {getTotalActiveAlertsCount()}
                               </span>
-                            )}
+                  <span className="text-xs font-medium text-white/90 drop-shadow-md">
+                    Active Alerts
                           </span>
                         </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="py-2 text-center text-blue-600">
-                      <span className="text-sm">
-                        No performance data for {getBackendLabel(runtime)}
-                      </span>
-                      <br />
-                      <span className="text-xs text-blue-500">
-                        Start detection to collect FPS data
-                      </span>
                     </div>
-                  )}
                 </div>
               </div>
             </div>
-          </CardContent>
-        )}
-      </Card>
 
-      {/* Sensitivity Control */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("sensitivity")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Settings className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Detection Sensitivity</CardTitle>
-                <CardDescription>
-                  Adjust the confidence threshold for object detection (20% -
-                  90%)
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {Math.round(sensitivity * 100)}%
-              </Badge>
-              {collapsedSections.sensitivity ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.sensitivity && (
-          <CardContent>
+        {/* Glass Container for all sections with EXTREME effects */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="text-sm font-medium">
-                    Sensitivity: {Math.round(sensitivity * 100)}%
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    Higher values = fewer but more confident detections
-                  </p>
-                </div>
-                <Badge variant="outline" className="ml-4">
-                  {sensitivity < 0.4
-                    ? "High Sensitivity"
-                    : sensitivity < 0.7
-                    ? "Medium Sensitivity"
-                    : "Low Sensitivity"}
-                </Badge>
-              </div>
-              <div className="px-3">
-                <TooltipProvider>
-                  <div className="relative">
-                    <Slider
-                      value={[sensitivity]}
-                      onValueChange={(value) => setSensitivity(value[0])}
-                      max={0.9}
-                      min={0.2}
-                      step={0.05}
-                      className="w-full"
-                    />
-                    {/* Recommended threshold indicator */}
-                    <button
-                      className="absolute z-10 flex items-center justify-center w-6 h-6 transition-colors -translate-y-1/2 bg-yellow-400 border-2 border-yellow-600 rounded-full shadow-lg cursor-pointer top-1/2 hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 touch-manipulation"
+          {/* Model Performance Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
                       style={{
-                        left: `calc(${
-                          ((0.3 - 0.2) / (0.9 - 0.2)) * 100
-                        }% - 12px)`, // 12px is half of 24px width to center the dot
-                      }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-
-                        // If slider is not at 30%, move it there
-                        if (Math.abs(sensitivity - 0.3) > 0.025) {
-                          // Allow small tolerance
-                          setSensitivity(0.3);
-                        } else {
-                          // If already at 30%, show mobile-friendly tooltip
-                          setShowMobileTooltip(true);
-                          setTimeout(() => setShowMobileTooltip(false), 3000); // Auto-hide after 3 seconds
-                        }
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
                       }}
                       onTouchStart={(e) => {
-                        // Prevent scrolling when touching the button
-                        e.stopPropagation();
-                      }}
-                      type="button"
-                      aria-label="Recommended 30% threshold - tap to set or view info"
-                    >
-                      <div className="w-2 h-2 bg-yellow-800 rounded-full" />
-                    </button>
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <ModelPerformanceSection
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
                   </div>
-                </TooltipProvider>
 
-                {/* Mobile tooltip for recommendation */}
-                {showMobileTooltip && (
-                  <>
-                    {/* Backdrop */}
-                    <div
-                      className="fixed inset-0 z-40 bg-black bg-opacity-20"
-                      onClick={() => setShowMobileTooltip(false)}
-                    />
-
-                    {/* Tooltip */}
-                    <div className="fixed z-50 max-w-sm p-4 mx-auto text-white -translate-y-1/2 bg-yellow-500 rounded-lg shadow-xl inset-x-4 top-1/2 animate-in fade-in-0 slide-in-from-top-4">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="font-semibold">
-                            💡 Recommended: 30%
+          {/* Sensitivity Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <SensitivitySection
+              sensitivity={sensitivity}
+              setSensitivity={setSensitivity}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
                           </div>
-                          <div className="mt-1 text-sm">
-                            Optimal balance for detection accuracy
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => setShowMobileTooltip(false)}
-                          className="flex-shrink-0 p-1 ml-2 transition-colors rounded-full hover:bg-yellow-600"
-                          aria-label="Close tooltip"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>20%</span>
-                  <span>90%</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        )}
-      </Card>
 
       {/* Movement Tracking */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("movement")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Car className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Movement Tracking</CardTitle>
-                <CardDescription>
-                  GPS-based movement detection for voice and focus alerts while
-                  driving
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {isMovementTrackingEnabled ? "Enabled" : "Disabled"}
-              </Badge>
-              {collapsedSections.movement ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.movement && (
-          <CardContent className="space-y-4">
-            {/* Single Movement-Based Alerts Toggle */}
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium">
-                  Movement-Based Alerts
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Enable GPS tracking and voice/focus alerts that activate only
-                  when moving faster than {speedThreshold} km/h
-                </p>
-              </div>
-              <Switch
-                checked={isMovementTrackingEnabled}
-                onCheckedChange={toggleMovementTracking}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <MovementTrackingSection
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
               />
             </div>
 
-            {/* Incognito Mode Warning */}
-            {isIncognitoMode && (
-              <div className="p-3 border border-red-200 rounded-lg bg-red-50">
-                <div className="flex items-start gap-2">
-                  <div className="text-red-600 mt-0.5">🔒</div>
-                  <div className="text-sm">
-                    <p className="mb-1 font-medium text-red-800">
-                      Incognito Mode Detected
-                    </p>
-                    <p className="text-red-700">
-                      Location access is{" "}
-                      <strong>
-                        blocked in incognito/private browsing mode
-                      </strong>
-                      . To use GPS features, please switch to regular browsing
-                      mode and reload the page.
-                    </p>
-                  </div>
+          {/* Focus Duration Control */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <FocusDurationSection
+              focusDuration={focusDuration}
+              setFocusDuration={setFocusDuration}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
                 </div>
-              </div>
-            )}
-
-            {!isIncognitoMode && (
-              <div className="p-3 border rounded-lg bg-amber-50 border-amber-200">
-                <div className="flex items-start gap-2">
-                  <div className="text-amber-600 mt-0.5">ℹ️</div>
-                  <div className="text-sm">
-                    <p className="mb-1 font-medium text-amber-800">
-                      Location Access Note
-                    </p>
-                    <p className="text-amber-700">
-                      Location features may not work in{" "}
-                      <strong>incognito/private browsing mode</strong> due to
-                      browser security policies. For full GPS functionality,
-                      please use regular browsing mode.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {isMovementTrackingEnabled && (
-              <>
-                <Separator />
-
-                {/* Current Status */}
-                <div className="p-4 border border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-green-50">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-sm font-medium text-blue-900">
-                      Current Status
-                    </h4>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-2 h-2 rounded-full ${
-                          isUserOnMove ? "bg-green-500" : "bg-red-500"
-                        }`}
-                      />
-                      <span className="text-xs text-blue-700">
-                        {isUserOnMove ? "Moving" : "Stationary"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-blue-700">Speed:</span>
-                      <span className="font-medium text-green-700">
-                        {currentSpeed.toFixed(1)} km/h
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-blue-700">Threshold:</span>
-                      <span className="font-medium text-blue-600">
-                        {speedThreshold} km/h
-                      </span>
-                    </div>
-                    {gpsAccuracy && (
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">GPS Accuracy:</span>
-                        <span className="font-medium text-blue-600">
-                          {gpsAccuracy.toFixed(0)}m
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-blue-700">Alerts Active:</span>
-                      <span
-                        className={`font-medium ${
-                          isUserOnMove ? "text-green-700" : "text-red-700"
-                        }`}
-                      >
-                        {isUserOnMove ? "Yes" : "No"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {locationError && (
-                    <div className="p-2 mt-2 text-xs text-red-700 bg-red-100 rounded">
-                      Error: {locationError}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Focus Duration Control */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("focusDuration")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Target className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Focus Duration</CardTitle>
-                <CardDescription>
-                  Control how long focus highlights stay visible (1s, 2s, 3s, or
-                  always on)
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {focusDuration === 4 ? "Always On" : `${focusDuration}s`}
-              </Badge>
-              {collapsedSections.focusDuration ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.focusDuration && (
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="text-sm font-medium">
-                    Duration:{" "}
-                    {focusDuration === 4 ? "Always On" : `${focusDuration}s`}
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    {focusDuration === 4
-                      ? "Focus stays active until object leaves"
-                      : `Focus highlights show for ${focusDuration} second${
-                          focusDuration > 1 ? "s" : ""
-                        } then fade`}
-                  </p>
-                </div>
-                <Badge variant="outline" className="ml-4">
-                  {focusDuration === 4
-                    ? "Always On"
-                    : focusDuration === 1
-                    ? "Quick Focus"
-                    : focusDuration === 2
-                    ? "Medium Focus"
-                    : "Long Focus"}
-                </Badge>
-              </div>
-              <div className="px-3">
-                <Slider
-                  value={[focusDuration]}
-                  onValueChange={(value) => setFocusDuration(value[0])}
-                  max={4}
-                  min={1}
-                  step={1}
-                  className="w-full"
-                />
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>1s</span>
-                  <span>2s</span>
-                  <span>3s</span>
-                  <span>Always</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        )}
-      </Card>
 
       {/* Alert Timeout Settings */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("alertTimeout")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Activity className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Alert Timeout Settings</CardTitle>
-                <CardDescription>
-                  Configure how long to wait before alerts can repeat for the
-                  same object
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {alertTimeout}s
-              </Badge>
-              {collapsedSections.alertTimeout ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.alertTimeout && (
-          <CardContent className="space-y-4">
-            {/* Unified Alert Timeout */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label className="text-sm font-medium">
-                    Alert Timeout: {alertTimeout}s
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    applies to both voice and focus alerts
-                  </p>
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <AlertTimeoutSection
+              alertTimeout={alertTimeout}
+              setAlertTimeout={setAlertTimeout}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
+            />
                 </div>
-                <Badge variant="outline" className="ml-4">
-                  {alertTimeout <= 7
-                    ? "Frequent"
-                    : alertTimeout <= 12
-                    ? "Balanced"
-                    : "Patient"}
-                </Badge>
-              </div>
-              <div className="px-3">
-                <Slider
-                  value={[alertTimeout]}
-                  onValueChange={(value) => setAlertTimeout(value[0])}
-                  max={20}
-                  min={5}
-                  step={5}
-                  className="w-full"
-                />
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>5s</span>
-                  <span>10s</span>
-                  <span>15s</span>
-                  <span>20s</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        )}
-      </Card>
 
       {/* Global Region of Interest Control */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("regionOfInterest")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Globe className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Region of Interest</CardTitle>
-                <CardDescription>
-                  Enable region-based detection for specific areas in the camera
-                  view
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {getRoiEnabledCount()}/{detectionClasses.length} Enabled
-              </Badge>
-              {collapsedSections.regionOfInterest ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.regionOfInterest && (
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium">
-                  Show ROI on Camera
-                </Label>
-                <p className="mr-4 text-sm text-muted-foreground">
-                  Display ROI polygons overlay on camera view.
-                  <br />
-                  Note: ROI areas are only visible when at least{" "}
-                  <span className="text-red-500">
-                    one detection class has ROI enabled
-                  </span>{" "}
-                  for that area.
-                </p>
-              </div>
-              <Switch
-                checked={roiVisibility}
-                onCheckedChange={setRoiVisibility}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <RegionOfInterestSection
+              regionOfInterest={regionOfInterest}
+              roiVisibility={roiVisibility}
+              setRoiVisibility={setRoiVisibility}
+              toggleAllRegions={toggleAllRegions}
+              getRoiEnabledCount={getRoiEnabledCount}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
               />
             </div>
-
-            <Separator />
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-sm font-medium">
-                  Global ROI Control
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Toggle region of interest for all detection classes
-                </p>
-              </div>
-              <Switch
-                checked={detectionClasses.every(
-                  (cls) => regionOfInterest[cls.id]
-                )}
-                onCheckedChange={toggleAllRegions}
-              />
-            </div>
-          </CardContent>
-        )}
-      </Card>
 
       {/* Detection Classes Grid */}
-      <Card>
-        <CardHeader
-          className="p-4 cursor-pointer sm:p-6"
-          onClick={() => toggleSection("detectionClasses")}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="w-8 h-8 sm:w-7 sm:h-7" />
-              <div>
-                <CardTitle>Detection Classes Configuration</CardTitle>
-                <CardDescription>
-                  Configure individual alert settings for each detection class
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {getConfiguredClassesCount()}/{detectionClasses.length}{" "}
-                Configured
-              </Badge>
-              {collapsedSections.detectionClasses ? (
-                <ChevronDown className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              ) : (
-                <ChevronUp className="w-8 h-8 sm:w-7 sm:h-7 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        {!collapsedSections.detectionClasses && (
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {detectionClasses.map((detectionClass) => (
-                <Card key={detectionClass.id} className="relative">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="text-2xl">{detectionClass.icon}</div>
-                        <div>
-                          <CardTitle className="text-lg">
-                            {detectionClass.name}
-                          </CardTitle>
-                          <Badge
-                            className={detectionClass.color}
-                            variant="secondary"
-                          >
-                            Class {detectionClass.id}
-                          </Badge>
-                        </div>
-                      </div>
-                      {getActiveAlertsCount(detectionClass.id) > 0 && (
-                        <Badge variant="default" className="bg-green-500">
-                          {getActiveAlertsCount(detectionClass.id)} Active
-                        </Badge>
-                      )}
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    {/* Region of Interest Toggle */}
-                    <div className="flex items-center justify-between p-4 rounded-lg sm:p-3 bg-gray-50">
-                      <div className="flex items-center gap-3 sm:gap-2">
-                        <Globe className="text-gray-600 w-7 h-7 sm:w-6 sm:h-6" />
-                        <Label className="text-sm font-medium">
-                          Region of Interest{getRoiAreaForClass(detectionClass)}
-                        </Label>
-                      </div>
-                      <Switch
-                        checked={regionOfInterest[detectionClass.id] || false}
-                        onCheckedChange={() =>
-                          handleRegionToggle(detectionClass.id)
-                        }
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <DetectionClassesGrid
+              regionOfInterest={regionOfInterest}
+              alerts={alerts}
+              handleRegionToggle={handleRegionToggle}
+              handleAlertToggle={handleAlertToggle}
+              getActiveAlertsCount={getActiveAlertsCount}
+              getConfiguredClassesCount={getConfiguredClassesCount}
+              isUserEnabledForVoiceDropDown={isUserEnabledForVoiceDropDown}
+              collapsedSections={collapsedSections}
+              toggleSection={toggleSection}
                       />
                     </div>
 
-                    <Separator />
-
-                    {/* Alert Types */}
-                    <div className="space-y-4 sm:space-y-3">
-                      <Label className="text-sm font-medium text-gray-700">
-                        Alert Types
-                      </Label>
-                      {alertTypes.map((alertType) => {
-                        const IconComponent =
-                          alertType.icon === "Square"
-                            ? Square
-                            : alertType.icon === "Volume2"
-                            ? Volume2
-                            : alertType.icon === "Target"
-                            ? Target
-                            : Square;
-                        const isActive = isAlertEnabled(
-                          detectionClass,
-                          alertType
-                        );
-
-                        return (
-                          <div
-                            key={alertType.id}
-                            className="flex items-center justify-between p-2 rounded-lg sm:p-0 hover:bg-gray-50 sm:hover:bg-transparent touch-manipulation"
-                          >
-                            <div className="flex items-center gap-4 sm:gap-3">
-                              <IconComponent
-                                className={`w-7 h-7 sm:w-6 sm:h-6 ${
-                                  isActive ? "text-blue-600" : "text-gray-400"
-                                }`}
-                              />
-                              <div>
-                                <Label className="text-sm font-medium cursor-pointer">
-                                  {alertType.name}
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                  {alertType.description}
-                                </p>
+          {/* Summary Card */}
+          <div 
+            className="rounded-2xl shadow-2xl border-2 hover:shadow-3xl transition-all duration-300"
+            style={{
+              backdropFilter: 'blur(30px)',
+              background: 'rgba(255, 255, 255, 0.4)',
+              borderColor: 'rgba(255, 255, 255, 0.5)',
+              boxShadow: '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+            onTouchStart={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = '0 35px 60px -12px rgba(30, 58, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4)';
+            }}
+            onTouchEnd={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)';
+              e.currentTarget.style.boxShadow = '0 25px 50px -12px rgba(30, 58, 138, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
+            }}
+          >
+            <ConfigurationSummary
+              getRoiEnabledCount={getRoiEnabledCount}
+              getTotalActiveAlertsCount={getTotalActiveAlertsCount}
+              getConfiguredClassesCount={getConfiguredClassesCount}
+            />
                               </div>
                             </div>
-                            <Switch
-                              checked={isActive}
-                              onCheckedChange={() =>
-                                handleAlertToggle(
-                                  detectionClass.id,
-                                  alertType.id
-                                )
-                              }
-                            />
                           </div>
-                        );
-                      })}
                     </div>
-
-                    {/* Voice Mode Selector */}
-                    {isUserEnabledForVoiceDropDown(detectionClass.englishName) && (
-                      <div className="pt-2">
-                        <Label className="block mb-1 text-sm font-medium text-gray-700">
-                          Voice Mode
-                        </Label>
-                        <VoiceModeSelector classId={detectionClass.id} />
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Summary Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Configuration Summary</CardTitle>
-          <CardDescription>Overview of current alert settings</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="p-4 text-center rounded-lg bg-blue-50">
-              <div className="text-2xl font-bold text-blue-600">
-                {getRoiEnabledCount()}
-              </div>
-              <div className="text-sm text-blue-800">ROI Enabled</div>
-            </div>
-            <div className="p-4 text-center rounded-lg bg-green-50">
-              <div className="text-2xl font-bold text-green-600">
-                {getTotalActiveAlertsCount()}
-              </div>
-              <div className="text-sm text-green-800">Active Alerts</div>
-            </div>
-            <div className="p-4 text-center rounded-lg bg-purple-50">
-              <div className="text-2xl font-bold text-purple-600">
-                {getConfiguredClassesCount()}
-              </div>
-              <div className="text-sm text-purple-800">Classes Configured</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </>
   );
 }
+
