@@ -130,6 +130,44 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     };
   }, [isMovementTrackingEnabled, isUserOnMove]);
 
+  // Force re-render when camera view mode changes or video dimensions change
+  useEffect(() => {
+    const handleResize = () => {
+      // Force a re-render to recalculate canvas styles
+      if (WebcamRef.current && cameraViewMode === 'cover') {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
+      }
+    };
+
+    const handleVideoResize = () => {
+      if (cameraRef.current && WebcamRef.current && cameraViewMode === 'cover') {
+        // Wait a bit for video dimensions to be available
+        setTimeout(() => {
+          const newStyles = getCanvasStyles();
+          Object.assign(WebcamRef.current.style, newStyles);
+        }, 100);
+      }
+    };
+
+    // Listen for window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Listen for video metadata loaded (when video dimensions become available)
+    if (cameraRef.current) {
+      cameraRef.current.addEventListener('loadedmetadata', handleVideoResize);
+      cameraRef.current.addEventListener('resize', handleVideoResize);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (cameraRef.current) {
+        cameraRef.current.removeEventListener('loadedmetadata', handleVideoResize);
+        cameraRef.current.removeEventListener('resize', handleVideoResize);
+      }
+    };
+  }, [cameraViewMode]);
+
   // Get video and canvas styles based on view mode
   const getVideoStyles = () => {
     const baseStyles = {
@@ -168,12 +206,53 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         pointerEvents: "none",
       };
     } else {
+      // For cover mode, we need to calculate the proper canvas dimensions
+      // to match the video's visible area after cropping
+      const video = cameraRef.current;
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+        // Fallback if video dimensions aren't available yet
+        return {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          pointerEvents: "none",
+        };
+      }
+
+      // Get the container dimensions (screen dimensions)
+      const containerWidth = window.innerWidth;
+      const containerHeight = window.innerHeight;
+      
+      // Calculate video aspect ratio
+      const videoAspectRatio = video.videoWidth / video.videoHeight;
+      const containerAspectRatio = containerWidth / containerHeight;
+      
+      let canvasWidth, canvasHeight, canvasLeft, canvasTop;
+      
+      if (videoAspectRatio > containerAspectRatio) {
+        // Video is wider than container - video will be cropped horizontally
+        // Canvas should match the container height and be centered horizontally
+        canvasHeight = containerHeight;
+        canvasWidth = containerHeight * videoAspectRatio;
+        canvasLeft = (containerWidth - canvasWidth) / 2;
+        canvasTop = 0;
+      } else {
+        // Video is taller than container - video will be cropped vertically
+        // Canvas should match the container width and be centered vertically
+        canvasWidth = containerWidth;
+        canvasHeight = containerWidth / videoAspectRatio;
+        canvasLeft = 0;
+        canvasTop = (containerHeight - canvasHeight) / 2;
+      }
+
       return {
         position: "absolute",
-        top: 0,
-        left: 0,
-        width: "100%",
-        height: "100%",
+        left: `${canvasLeft}px`,
+        top: `${canvasTop}px`,
+        width: `${canvasWidth}px`,
+        height: `${canvasHeight}px`,
         pointerEvents: "none",
       };
     }
