@@ -52,7 +52,7 @@ const StartDriving = () => {
                       "0 0 4px rgba(255,192,192,0.2), 0 0 8px rgba(255,220,192,0.2), 0 0 12px rgba(255,255,192,0.2), 0 0 16px rgba(192,255,192,0.2), 0 0 20px rgba(192,192,255,0.2), 0 0 24px rgba(220,192,255,0.2), 0 0 28px rgba(255,220,255,0.2)",
                   }}
                 />
-                <span className="inline-flex items-center justify-center w-full h-full px-6 py-2 text-4xl font-medium text-white bg-[#13131360] rounded-full cursor-pointer backdrop-blur-3xl" style={{ fontFamily: "'Champagne & Limousines', serif", letterSpacing: '0.1em', fontWeight: 'bold' }}>
+                <span className="inline-flex items-center justify-center w-full h-full px-6 py-2 text-4xl font-medium text-white bg-[#13131360] rounded-full cursor-pointer backdrop-blur-3xl" style={{ fontFamily: "'Champagne & Limousines', serif", letterSpacing: '0.05em', fontWeight: 'bold' }}>
                   Start Driving
                 </span>
               </div>
