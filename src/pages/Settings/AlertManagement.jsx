@@ -399,7 +399,13 @@ export default function AlertManagement() {
   }, []);
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: 'none' }}>
+    <div className="min-h-screen relative overflow-hidden" style={{ 
+      background: 'none',
+      paddingTop: 'env(safe-area-inset-top)',
+      paddingLeft: 'env(safe-area-inset-left)',
+      paddingRight: 'env(safe-area-inset-right)',
+      paddingBottom: 'env(safe-area-inset-bottom)'
+    }}>
       {/* ELEGANT 2-COLOR GRADIENT - Expanded White Center */}
       <div 
         className="fixed inset-0"
