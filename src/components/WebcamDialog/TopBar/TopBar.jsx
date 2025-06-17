@@ -2,6 +2,7 @@ import { Settings, Maximize2, Minimize2 } from "lucide-react";
 import React from "react";
 import { Link } from "react-router";
 import GlassContainer from "@/components/ui/GlassContainer";
+import logo from "@/assets/logo.png";
 
 const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
   return (
@@ -39,10 +40,12 @@ const TopBar = ({ cameraViewMode, onCameraViewToggle }) => {
         glow={false}
       >
         {/* Logo/Brand */}
-        <div className="flex items-center p-2 justify-center text-2xl font-bold text-white cursor-pointer tracking-wide">
-          <span className="bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-            RoadXpert
-          </span>
+        <div className="flex items-center p-2 justify-center cursor-pointer">
+          <img 
+            src={logo} 
+            alt="RoadXpert" 
+            className="h-6 w-auto"
+          />
         </div>
         
         {/* Controls */}
