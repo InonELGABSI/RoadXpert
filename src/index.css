@@ -181,4 +181,41 @@
   .scrollbar-hidden::-webkit-scrollbar {
     display: none;
   }
+  
+  /* Browser UI transparency */
+  .browser-transparent {
+    /* Make the page blend with browser UI */
+    background: transparent !important;
+  }
+  
+  /* Fullscreen optimizations */
+  .fullscreen-ready {
+    /* Remove any default margins/padding that might interfere */
+    margin: 0 !important;
+    padding: 0 !important;
+    /* Extend content to edges */
+    width: 100vw;
+    height: 100vh;
+    /* Smooth transitions for fullscreen toggle */
+    transition: all 0.3s ease;
+  }
+  
+  /* Browser-specific UI hiding */
+  @supports (-webkit-touch-callout: none) {
+    /* Safari specific - minimal UI on scroll */
+    .minimal-ui {
+      /* Let content scroll to hide Safari UI */
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+}
+
+/* Root element styling for browser transparency */
+html, body, #root {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  /* Prevent any white flash */
+  background-color: rgba(0, 0, 0, 0.1) !important;
 }
