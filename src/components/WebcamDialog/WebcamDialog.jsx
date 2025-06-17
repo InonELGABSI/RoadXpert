@@ -222,7 +222,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
 
     if (cameraViewMode === 'contain') {
         // 2. Get the max video dimension
-        const maxVideoDimension = Math.max(video.videoWidth, video.videoHeight);
+        const maxVideoDimension = Math.max(video.clientWidth, video.clientHeight);
     
         // 3. Cap it at the screen height to get the final size
         const canvasSize = Math.min(maxVideoDimension, containerHeight);
@@ -270,7 +270,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           <canvas
             ref={WebcamRef}
             width={model.inputShape[1]}
-            height={model.inputShape[2]}
+            height={model.inputShape[2]}  
             style={getCanvasStyles()}
           />
         </div>
