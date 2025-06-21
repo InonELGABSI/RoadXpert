@@ -139,29 +139,43 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       }
     };
 
-    // Update immediately
-    updateCanvas();
+    // PWA detection
+    const isPWA = window.matchMedia('(display-mode: standalone)').matches ||
+                  window.navigator.standalone === true;
 
-    // Set up interval to check and update canvas position
-    const interval = setInterval(updateCanvas, 200);
+    // Update immediately with longer delay for PWA
+    setTimeout(updateCanvas, isPWA ? 500 : 100);
 
-    // Also listen for video events to update immediately when video is ready
+    // More frequent updates for PWA due to timing issues
+    const interval = setInterval(updateCanvas, isPWA ? 100 : 200);
+
+    // Enhanced video event handling for PWA
     const handleVideoReady = () => {
-      setTimeout(updateCanvas, 100);
+      setTimeout(updateCanvas, isPWA ? 200 : 100);
     };
 
     if (cameraRef.current) {
+      cameraRef.current.addEventListener('loadedmetadata', handleVideoReady);
       cameraRef.current.addEventListener('loadeddata', handleVideoReady);
       cameraRef.current.addEventListener('canplay', handleVideoReady);
+      cameraRef.current.addEventListener('canplaythrough', handleVideoReady);
       cameraRef.current.addEventListener('playing', handleVideoReady);
+      
+      // PWA-specific: Also listen for timeupdate as fallback
+      if (isPWA) {
+        cameraRef.current.addEventListener('timeupdate', handleVideoReady);
+      }
     }
 
     return () => {
       clearInterval(interval);
       if (cameraRef.current) {
+        cameraRef.current.removeEventListener('loadedmetadata', handleVideoReady);
         cameraRef.current.removeEventListener('loadeddata', handleVideoReady);
         cameraRef.current.removeEventListener('canplay', handleVideoReady);
+        cameraRef.current.removeEventListener('canplaythrough', handleVideoReady);
         cameraRef.current.removeEventListener('playing', handleVideoReady);
+        cameraRef.current.removeEventListener('timeupdate', handleVideoReady);
       }
     };
   }, [cameraViewMode, open]);
@@ -192,11 +206,11 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const getCanvasStyles = () => {
     const video = cameraRef.current;
     
-    // Check if video is loaded and playing
+    // PWA-friendly video ready detection
     const isVideoReady = video && 
                         video.videoWidth > 0 && 
                         video.videoHeight > 0 && 
-                        video.readyState >= 2; // HAVE_CURRENT_DATA or higher
+                        (video.readyState >= 1 || video.currentTime > 0); // More lenient for PWA
 
     if (!isVideoReady) {
       return { 
@@ -205,31 +219,42 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       };
     }
 
-    const containerRect = video.parentElement.getBoundingClientRect();
+    // Use more reliable viewport dimensions for PWA
+    const container = video.parentElement;
+    const containerWidth = container.clientWidth || window.innerWidth;
+    const containerHeight = container.clientHeight || window.innerHeight;
     
     if (cameraViewMode === 'contain') {
-      // Use video element's rendered size
+      // For PWA, use simpler calculation to avoid getBoundingClientRect issues
       const videoRect = video.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      
+      // Fallback calculation if getBoundingClientRect returns zeros (PWA issue)
+      const width = videoRect.width > 0 ? videoRect.width : containerWidth;
+      const height = videoRect.height > 0 ? videoRect.height : containerHeight;
+      const left = videoRect.width > 0 ? (videoRect.left - containerRect.left) : 0;
+      const top = videoRect.width > 0 ? (videoRect.top - containerRect.top) : 0;
+      
       return {
         position: "absolute",
-        left: `${videoRect.left - containerRect.left}px`,
-        top: `${videoRect.top - containerRect.top}px`,
-        width: `${videoRect.width}px`,
-        height: `${videoRect.height}px`,
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
         pointerEvents: "none",
-        display: "block", // Ensure canvas is visible
+        display: "block",
       };
     } else {
       // Calculate cover mode dimensions
       const videoAspectRatio = video.videoWidth / video.videoHeight;
-      const containerAspectRatio = containerRect.width / containerRect.height;
+      const containerAspectRatio = containerWidth / containerHeight;
       
       let width, height;
       if (videoAspectRatio > containerAspectRatio) {
-        height = containerRect.height;
+        height = containerHeight;
         width = height * videoAspectRatio;
       } else {
-        width = containerRect.width;
+        width = containerWidth;
         height = width / videoAspectRatio;
       }
       
@@ -241,7 +266,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         width: `${width}px`,
         height: `${height}px`,
         pointerEvents: "none",
-        display: "block", // Ensure canvas is visible
+        display: "block",
       };
     }
   };
