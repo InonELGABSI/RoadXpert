@@ -130,78 +130,41 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     };
   }, [isMovementTrackingEnabled, isUserOnMove]);
 
-  // Update canvas overlay when video or view mode changes
+  // Single effect to handle all canvas positioning
   useEffect(() => {
-    const updateCanvasOverlay = () => {
-      if (WebcamRef.current) {
+    const updateCanvas = () => {
+      if (WebcamRef.current && cameraRef.current) {
         const newStyles = getCanvasStyles();
         Object.assign(WebcamRef.current.style, newStyles);
       }
     };
 
-    const handleResize = () => {
-      // Update canvas overlay on window resize
-      setTimeout(updateCanvasOverlay, 50);
+    // Update immediately
+    updateCanvas();
+
+    // Set up interval to check and update canvas position
+    const interval = setInterval(updateCanvas, 200);
+
+    // Also listen for video events to update immediately when video is ready
+    const handleVideoReady = () => {
+      setTimeout(updateCanvas, 100);
     };
 
-    const handleVideoLoad = () => {
-      // Update canvas overlay when video metadata loads
-      setTimeout(updateCanvasOverlay, 100);
-    };
-
-    const handleVideoPlay = () => {
-      // Update canvas overlay when video starts playing
-      setTimeout(updateCanvasOverlay, 150);
-    };
-
-    // Initial update with delay to ensure video is ready
-    setTimeout(updateCanvasOverlay, 200);
-
-    // Listen for changes
-    window.addEventListener('resize', handleResize);
     if (cameraRef.current) {
-      cameraRef.current.addEventListener('loadedmetadata', handleVideoLoad);
-      cameraRef.current.addEventListener('play', handleVideoPlay);
-      cameraRef.current.addEventListener('canplay', handleVideoLoad);
+      cameraRef.current.addEventListener('loadeddata', handleVideoReady);
+      cameraRef.current.addEventListener('canplay', handleVideoReady);
+      cameraRef.current.addEventListener('playing', handleVideoReady);
     }
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      clearInterval(interval);
       if (cameraRef.current) {
-        cameraRef.current.removeEventListener('loadedmetadata', handleVideoLoad);
-        cameraRef.current.removeEventListener('play', handleVideoPlay);
-        cameraRef.current.removeEventListener('canplay', handleVideoLoad);
+        cameraRef.current.removeEventListener('loadeddata', handleVideoReady);
+        cameraRef.current.removeEventListener('canplay', handleVideoReady);
+        cameraRef.current.removeEventListener('playing', handleVideoReady);
       }
     };
-  }, [cameraViewMode, model.net]); // Add model.net as dependency
-
-  // Additional effect to update canvas when video is ready
-  useEffect(() => {
-    const updateCanvasWhenReady = () => {
-      if (WebcamRef.current && cameraRef.current && cameraRef.current.videoWidth > 0) {
-        const newStyles = getCanvasStyles();
-        Object.assign(WebcamRef.current.style, newStyles);
-      }
-    };
-
-    // Check periodically if video is ready during initial load
-    const checkInterval = setInterval(() => {
-      if (cameraRef.current && cameraRef.current.videoWidth > 0) {
-        updateCanvasWhenReady();
-        clearInterval(checkInterval);
-      }
-    }, 100);
-
-    // Clear interval after 5 seconds to avoid infinite checking
-    const timeoutId = setTimeout(() => {
-      clearInterval(checkInterval);
-    }, 5000);
-
-    return () => {
-      clearInterval(checkInterval);
-      clearTimeout(timeoutId);
-    };
-  }, [open]); // Run when dialog opens
+  }, [cameraViewMode, open]);
 
   // Get video and canvas styles based on view mode
   const getVideoStyles = () => {
@@ -229,69 +192,45 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const getCanvasStyles = () => {
     const video = cameraRef.current;
     
-    // Fallback styles if video is not ready
-    if (!video) {
-      return {
-        position: "absolute",
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%)",
-        pointerEvents: "none",
-        display: "none", // Hide canvas until video is ready
+    // Check if video is loaded and playing
+    const isVideoReady = video && 
+                        video.videoWidth > 0 && 
+                        video.videoHeight > 0 && 
+                        video.readyState >= 2; // HAVE_CURRENT_DATA or higher
+
+    if (!isVideoReady) {
+      return { 
+        display: "none", 
+        pointerEvents: "none" 
       };
     }
 
+    const containerRect = video.parentElement.getBoundingClientRect();
+    
     if (cameraViewMode === 'contain') {
-      // For contain mode, use the video element's actual dimensions
+      // Use video element's rendered size
       const videoRect = video.getBoundingClientRect();
-      const containerRect = video.parentElement.getBoundingClientRect();
-      
-      const left = videoRect.left - containerRect.left;
-      const top = videoRect.top - containerRect.top;
-      
       return {
         position: "absolute",
-        left: `${left}px`,
-        top: `${top}px`,
+        left: `${videoRect.left - containerRect.left}px`,
+        top: `${videoRect.top - containerRect.top}px`,
         width: `${videoRect.width}px`,
         height: `${videoRect.height}px`,
         pointerEvents: "none",
-        backgroundColor: "transparent",
+        display: "block", // Ensure canvas is visible
       };
     } else {
-      // For cover mode, calculate the actual rendered video content dimensions
-      const videoWidth = video.videoWidth;
-      const videoHeight = video.videoHeight;
-      const containerRect = video.parentElement.getBoundingClientRect();
-      
-      if (!videoWidth || !videoHeight) {
-        // Fallback if video dimensions aren't available yet
-        return {
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: `${containerRect.width}px`,
-          height: `${containerRect.height}px`,
-          pointerEvents: "none",
-          backgroundColor: "transparent",
-        };
-      }
-      
-      // Calculate aspect ratios
-      const videoAspectRatio = videoWidth / videoHeight;
+      // Calculate cover mode dimensions
+      const videoAspectRatio = video.videoWidth / video.videoHeight;
       const containerAspectRatio = containerRect.width / containerRect.height;
       
-      let renderedWidth, renderedHeight;
-      
+      let width, height;
       if (videoAspectRatio > containerAspectRatio) {
-        // Video is wider than container - height fills container, width overflows
-        renderedHeight = containerRect.height;
-        renderedWidth = containerRect.height * videoAspectRatio;
+        height = containerRect.height;
+        width = height * videoAspectRatio;
       } else {
-        // Video is taller than container - width fills container, height overflows
-        renderedWidth = containerRect.width;
-        renderedHeight = containerRect.width / videoAspectRatio;
+        width = containerRect.width;
+        height = width / videoAspectRatio;
       }
       
       return {
@@ -299,10 +238,10 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
-        width: `${renderedWidth}px`,
-        height: `${renderedHeight}px`,
+        width: `${width}px`,
+        height: `${height}px`,
         pointerEvents: "none",
-        backgroundColor: "transparent",
+        display: "block", // Ensure canvas is visible
       };
     }
   };
