@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
@@ -16,6 +16,10 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const detectionActiveRef = useRef(true);
   const { runtime } = useRuntime(); // Get runtime context
   const { isMovementTrackingEnabled, isUserOnMove } = useLocation(); // Get movement state
+  
+  // Performance optimization: Reduce canvas update frequency
+  const lastUpdateRef = useRef(0);
+  const updateThrottleRef = useRef(null);
 
   // Get alert functions from context
   const {
@@ -30,13 +34,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     getClassIdFromName
   } = useAlerts();
   
-  // Mobile detection for FPS limiting
-  const isTouchDevice = () => {
+  // Mobile detection for FPS limiting - memoized
+  const isTouchDevice = useMemo(() => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
-  };
+  }, []);
 
-  // Get current performance level and FPS limit
-  const getCurrentFpsLimit = () => {
+  // Get current performance level and FPS limit - memoized and cached
+  const getCurrentFpsLimit = useCallback(() => {
     try {
       const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
       
@@ -55,20 +59,20 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       console.warn('Error getting FPS limit:', error);
       return null;
     }
-  };
+  }, []);
 
-  // Create alert functions object to pass to detect functions
-  const alertFunctions = {
+  // Create alert functions object - memoized to prevent re-creation
+  const alertFunctions = useMemo(() => ({
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove,
     roiVisibility
-  };
+  }), [isUserEnabledForBox, isUserEnabledForFocus, isUserEnabledForVoice, isUserEnabledForRoi, getUserOnMove, roiVisibility]);
 
-  // Function to restart detection
-  const restartDetection = () => {
+  // Function to restart detection - memoized
+  const restartDetection = useCallback(() => {
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
       const maxFps = getCurrentFpsLimit();
       detectVideo(
@@ -89,12 +93,12 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         getClassIdFromName // Pass getClassIdFromName function
       );
     }
-  };
+  }, [cameraRef, model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
 
-  // Handle camera view mode toggle
-  const handleCameraViewToggle = () => {
+  // Handle camera view mode toggle - memoized
+  const handleCameraViewToggle = useCallback(() => {
     setCameraViewMode(prevMode => prevMode === 'contain' ? 'cover' : 'contain');
-  };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -119,7 +123,7 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         restartDetection();
       }, 200);
     }
-  }, [model.net, runtime, open]);
+  }, [model.net, runtime, open, restartDetection]);
 
   // Update movement tracking state when state changes
   useEffect(() => {
@@ -130,58 +134,65 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     };
   }, [isMovementTrackingEnabled, isUserOnMove]);
 
-  // Single effect to handle all canvas positioning
-  useEffect(() => {
-    const updateCanvas = () => {
-      if (WebcamRef.current && cameraRef.current) {
-        const newStyles = getCanvasStyles();
-        Object.assign(WebcamRef.current.style, newStyles);
-      }
-    };
+  // Optimized canvas positioning with throttling
+  const updateCanvasPosition = useCallback(() => {
+    if (!WebcamRef.current || !cameraRef.current) return;
+    
+    const now = Date.now();
+    // Throttle updates to max 10 FPS (100ms)
+    if (now - lastUpdateRef.current < 100) return;
+    
+    lastUpdateRef.current = now;
+    
+    const newStyles = getCanvasStyles();
+    Object.assign(WebcamRef.current.style, newStyles);
+  }, [cameraViewMode]);
 
-    // PWA detection
+  // Debounced canvas update function
+  const debouncedUpdateCanvas = useCallback(() => {
+    if (updateThrottleRef.current) {
+      clearTimeout(updateThrottleRef.current);
+    }
+    updateThrottleRef.current = setTimeout(updateCanvasPosition, 50);
+  }, [updateCanvasPosition]);
+
+  // Optimized effect for canvas positioning - reduced frequency
+  useEffect(() => {
+    // PWA detection - memoized
     const isPWA = window.matchMedia('(display-mode: standalone)').matches ||
                   window.navigator.standalone === true;
 
-    // Update immediately with longer delay for PWA
-    setTimeout(updateCanvas, isPWA ? 500 : 100);
+    // Initial update with appropriate delay
+    setTimeout(updateCanvasPosition, isPWA ? 300 : 100);
 
-    // More frequent updates for PWA due to timing issues
-    const interval = setInterval(updateCanvas, isPWA ? 100 : 200);
+    // Reduced interval frequency - canvas updates every 500ms instead of 100-200ms
+    const interval = setInterval(updateCanvasPosition, 500);
 
-    // Enhanced video event handling for PWA
-    const handleVideoReady = () => {
-      setTimeout(updateCanvas, isPWA ? 200 : 100);
-    };
+    // Simplified video event handling - only essential events
+    const handleVideoReady = debouncedUpdateCanvas;
 
     if (cameraRef.current) {
       cameraRef.current.addEventListener('loadedmetadata', handleVideoReady);
-      cameraRef.current.addEventListener('loadeddata', handleVideoReady);
       cameraRef.current.addEventListener('canplay', handleVideoReady);
-      cameraRef.current.addEventListener('canplaythrough', handleVideoReady);
       cameraRef.current.addEventListener('playing', handleVideoReady);
-      
-      // PWA-specific: Also listen for timeupdate as fallback
-      if (isPWA) {
-        cameraRef.current.addEventListener('timeupdate', handleVideoReady);
-      }
     }
 
+    // Cleanup
     return () => {
       clearInterval(interval);
+      if (updateThrottleRef.current) {
+        clearTimeout(updateThrottleRef.current);
+      }
       if (cameraRef.current) {
         cameraRef.current.removeEventListener('loadedmetadata', handleVideoReady);
-        cameraRef.current.removeEventListener('loadeddata', handleVideoReady);
         cameraRef.current.removeEventListener('canplay', handleVideoReady);
-        cameraRef.current.removeEventListener('canplaythrough', handleVideoReady);
         cameraRef.current.removeEventListener('playing', handleVideoReady);
-        cameraRef.current.removeEventListener('timeupdate', handleVideoReady);
       }
     };
-  }, [cameraViewMode, open]);
+  }, [cameraViewMode, open, updateCanvasPosition, debouncedUpdateCanvas]);
 
-  // Get video and canvas styles based on view mode
-  const getVideoStyles = () => {
+  // Memoized video styles to prevent re-creation
+  const videoStyles = useMemo(() => {
     const baseStyles = {
       pointerEvents: "none",
       backgroundColor: "transparent",
@@ -201,16 +212,17 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         objectFit: "cover",
       };
     }
-  };
+  }, [cameraViewMode]);
 
-  const getCanvasStyles = () => {
+  // Optimized canvas styles calculation
+  const getCanvasStyles = useCallback(() => {
     const video = cameraRef.current;
     
     // PWA-friendly video ready detection
     const isVideoReady = video && 
                         video.videoWidth > 0 && 
                         video.videoHeight > 0 && 
-                        (video.readyState >= 1 || video.currentTime > 0); // More lenient for PWA
+                        (video.readyState >= 1 || video.currentTime > 0);
 
     if (!isVideoReady) {
       return { 
@@ -219,33 +231,45 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       };
     }
 
-    // Use more reliable viewport dimensions for PWA
+    // Use cached container dimensions to avoid repeated calculations
     const container = video.parentElement;
-    const containerWidth = container.clientWidth || window.innerWidth;
-    const containerHeight = container.clientHeight || window.innerHeight;
+    const containerWidth = container?.clientWidth || window.innerWidth;
+    const containerHeight = container?.clientHeight || window.innerHeight;
     
     if (cameraViewMode === 'contain') {
-      // For PWA, use simpler calculation to avoid getBoundingClientRect issues
-      const videoRect = video.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
+      // Optimized calculation for contain mode
+      try {
+        const videoRect = video.getBoundingClientRect();
+        const containerRect = container?.getBoundingClientRect();
+        
+        if (videoRect.width > 0 && containerRect) {
+          return {
+            position: "absolute",
+            left: `${videoRect.left - containerRect.left}px`,
+            top: `${videoRect.top - containerRect.top}px`,
+            width: `${videoRect.width}px`,
+            height: `${videoRect.height}px`,
+            pointerEvents: "none",
+            display: "block",
+          };
+        }
+      } catch (error) {
+        // Fallback for PWA issues
+        console.warn('getBoundingClientRect failed, using fallback');
+      }
       
-      // Fallback calculation if getBoundingClientRect returns zeros (PWA issue)
-      const width = videoRect.width > 0 ? videoRect.width : containerWidth;
-      const height = videoRect.height > 0 ? videoRect.height : containerHeight;
-      const left = videoRect.width > 0 ? (videoRect.left - containerRect.left) : 0;
-      const top = videoRect.width > 0 ? (videoRect.top - containerRect.top) : 0;
-      
+      // Fallback calculation
       return {
         position: "absolute",
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${width}px`,
-        height: `${height}px`,
+        left: "0px",
+        top: "0px",
+        width: `${containerWidth}px`,
+        height: `${containerHeight}px`,
         pointerEvents: "none",
         display: "block",
       };
     } else {
-      // Calculate cover mode dimensions
+      // Optimized cover mode calculation
       const videoAspectRatio = video.videoWidth / video.videoHeight;
       const containerAspectRatio = containerWidth / containerHeight;
       
@@ -269,7 +293,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         display: "block",
       };
     }
-  };
+  }, [cameraViewMode]);
+
+  // Memoized container class to prevent re-computation
+  const containerClass = useMemo(() => 
+    `flex-1 relative ${cameraViewMode === 'contain' ? 'flex items-center justify-center' : ''}`,
+    [cameraViewMode]
+  );
 
   return (
     <>
@@ -278,15 +308,15 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
           cameraViewMode={cameraViewMode}
           onCameraViewToggle={handleCameraViewToggle}
         />
-        <div className={`flex-1 relative ${cameraViewMode === 'contain' ? 'flex items-center justify-center' : ''}`}>
+        <div className={containerClass}>
           <video
             autoPlay
             muted
             playsInline
             webkit-playsinline="true"
-            style={getVideoStyles()}
+            style={videoStyles}
             ref={cameraRef}
-            onPlay={() => restartDetection()}
+            onPlay={restartDetection}
           />
           <canvas
             ref={WebcamRef}
@@ -301,4 +331,4 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   );
 };
 
-export default WebcamDialog;
+export default React.memo(WebcamDialog);

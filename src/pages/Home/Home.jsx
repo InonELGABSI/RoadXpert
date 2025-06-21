@@ -1,3 +1,4 @@
+import React, { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import BikeAnimation from "@/components/BikeAnimation/BikeAnimation";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import ButtonHandler from "@/components/ui/btn-handler";
@@ -9,13 +10,14 @@ import useLoadModel from "@/hooks/useLoadModel";
 import { useRuntime } from "@/contexts/RuntimeContext";
 import { useNavigate } from "react-router";
 import { useAlerts } from "@/hooks/useAlerts.js";
-import { useRef, useEffect } from "react";
 
 const Home = () => {
-  const { model, loading, setModelName } = useLoadModel("roadxpert_x1");
-  const { runtime } = useRuntime(); // Get runtime context
+  const { model, loading } = useLoadModel("roadxpert_x1");
   const navigate = useNavigate();
+  const [modelName, setModelName] = useState("roadxpert_x1");
+  const { runtime } = useRuntime();
 
+  // Get alert functions from context
   const {
     isUserEnabledForBox,
     isUserEnabledForFocus,
@@ -23,26 +25,28 @@ const Home = () => {
     isUserEnabledForRoi,
     getUserOnMove,
     sensitivity,
+    roiVisibility,
     voiceModes,
     getClassIdFromName
   } = useAlerts();
 
-  // Create alert functions object to pass to detect functions
-  const alertFunctions = {
+  // Memoized alert functions object to prevent re-creation
+  const alertFunctions = useMemo(() => ({
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
-    getUserOnMove
-  };
+    getUserOnMove,
+    roiVisibility
+  }), [isUserEnabledForBox, isUserEnabledForFocus, isUserEnabledForVoice, isUserEnabledForRoi, getUserOnMove, roiVisibility]);
 
-  // Mobile detection for FPS limiting
-  const isTouchDevice = () => {
+  // Mobile detection for FPS limiting - memoized
+  const isTouchDevice = useMemo(() => {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
-  };
+  }, []);
 
-  // Get current performance level and FPS limit
-  const getCurrentFpsLimit = () => {
+  // Get current performance level and FPS limit - memoized and cached
+  const getCurrentFpsLimit = useCallback(() => {
     try {
       const savedPerformanceLevel = localStorage.getItem('modelPerformanceLevel') || 'normal';
       
@@ -61,7 +65,7 @@ const Home = () => {
       console.warn('Error getting FPS limit:', error);
       return null;
     }
-  };
+  }, []);
 
   // references
   const imageRef = useRef(null);
@@ -71,14 +75,12 @@ const Home = () => {
   // ref לשליטה בלולאת הזיהוי – כאן אנחנו מניחים שהזיהוי תמיד פעיל
   const detectionActiveRef = useRef(true);
 
-  // Function to restart detection for active videos
-  const restartActiveDetection = () => {
-    
+  // Function to restart detection for active videos - memoized
+  const restartActiveDetection = useCallback(() => {
     const maxFps = getCurrentFpsLimit();
     
     // Check if video elements are playing and restart detection
     if (videoRef.current && !videoRef.current.paused && !videoRef.current.ended) {
-      
       detectVideo(
         videoRef.current,
         model,
@@ -94,7 +96,6 @@ const Home = () => {
     }
     
     if (cameraRef.current && !cameraRef.current.paused && !cameraRef.current.ended) {
-      
       detectVideo(
         cameraRef.current,
         model,
@@ -108,7 +109,62 @@ const Home = () => {
         getClassIdFromName
       );
     }
-  };
+  }, [model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
+
+  // Memoized video play handlers to prevent re-creation
+  const handleVideoPlay = useCallback(() => {
+    const maxFps = getCurrentFpsLimit();
+    detectVideo(
+      videoRef.current,
+      model,
+      canvasRef.current,
+      detectionActiveRef,
+      null,
+      alertFunctions,
+      sensitivity,
+      maxFps,
+      voiceModes,
+      getClassIdFromName
+    );
+  }, [model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
+
+  const handleCameraPlay = useCallback(() => {
+    const maxFps = getCurrentFpsLimit();
+    detectVideo(
+      cameraRef.current,
+      model, 
+      canvasRef.current,
+      detectionActiveRef,
+      null,
+      alertFunctions,
+      sensitivity,
+      maxFps,
+      voiceModes,
+      getClassIdFromName
+    );
+  }, [model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
+
+  const handleImageLoad = useCallback(() => {
+    detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getClassIdFromName);
+  }, [model, alertFunctions, sensitivity, voiceModes, getClassIdFromName]);
+
+  // Memoized video styles to prevent re-creation
+  const videoStyles = useMemo(() => ({
+    width: "100%",
+    height: "auto",
+    objectFit: "cover",
+    pointerEvents: "none",
+  }), []);
+
+  // Memoized canvas styles to prevent re-creation
+  const canvasStyles = useMemo(() => ({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+  }), []);
 
   useEffect(() => {
     console.log(loading.loading);
@@ -117,11 +173,10 @@ const Home = () => {
   // Restart detection when model changes (due to runtime switch or model change)
   useEffect(() => {
     if (model.net && !loading.loading) {
-
       // Small delay to ensure model is fully loaded and ready
       setTimeout(restartActiveDetection, 100);
     }
-  }, [model.net, runtime, loading.loading]);
+  }, [model.net, runtime, loading.loading, restartActiveDetection]);
 
   return (
     <div className="h-full px-[10px] relative flex flex-col justify-center items-center">
@@ -147,7 +202,7 @@ const Home = () => {
             <img
               src="#"
               ref={imageRef}
-              onLoad={() => detect(imageRef.current, model, canvasRef.current, () => {}, alertFunctions, sensitivity, voiceModes, getClassIdFromName)}
+              onLoad={handleImageLoad}
             />
             {/* Upload Video Canvas */}
             <video
@@ -155,28 +210,9 @@ const Home = () => {
               muted
               playsInline
               webkit-playsinline="true"
-              style={{
-                width: "100%",
-                height: "auto",
-                objectFit: "cover",
-                pointerEvents: "none",
-              }}
+              style={videoStyles}
               ref={videoRef}
-              onPlay={() => {
-                const maxFps = getCurrentFpsLimit();
-                detectVideo(
-                  videoRef.current,
-                  model,
-                  canvasRef.current,
-                  detectionActiveRef,
-                  null,
-                  alertFunctions,
-                  sensitivity,
-                  maxFps,
-                  voiceModes,
-                  getClassIdFromName
-                );
-              }}
+              onPlay={handleVideoPlay}
             />
             {/* Camera Canvas */}
             <video
@@ -184,41 +220,15 @@ const Home = () => {
               muted
               playsInline
               webkit-playsinline="true"
-              style={{
-                width: "100%",
-                height: "auto",
-                objectFit: "cover",
-                pointerEvents: "none",
-              }}
+              style={videoStyles}
               ref={cameraRef}
-              onPlay={() => {
-                const maxFps = getCurrentFpsLimit();
-                detectVideo(
-                  cameraRef.current,
-                  model, 
-                  canvasRef.current,
-                  detectionActiveRef,
-                  null,
-                  alertFunctions,
-                  sensitivity,
-                  maxFps,
-                  voiceModes,
-                  getClassIdFromName
-                );
-              }}
+              onPlay={handleCameraPlay}
             />
             <canvas
               ref={canvasRef}
               width={model.inputShape[1]}
               height={model.inputShape[2]}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                pointerEvents: "none",
-              }}
+              style={canvasStyles}
             />
           </div>
 
@@ -246,4 +256,4 @@ const Home = () => {
   );
 };
 
-export default Home;
+export default React.memo(Home);

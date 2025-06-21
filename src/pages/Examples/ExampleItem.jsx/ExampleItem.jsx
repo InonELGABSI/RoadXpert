@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Switch } from "@/components/ui/switch";
 import { detectVideo } from "@/utils/detect";
 import { Button } from "@/components/ui/button";
 import { useAlerts } from "@/hooks/useAlerts.js";
 
-const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, videoSrc }) => {
+const ExampleItem = React.memo(({ id, activeExampleId, setActiveExampleId, name, model, videoSrc }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [modelWorking, setModelWorking] = useState(false);
@@ -27,14 +27,61 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
     getClassIdFromName
   } = useAlerts();
 
-  // Create alert functions object to pass to detect functions
-  const alertFunctions = {
+  // Memoized alert functions object - Create alert functions object to pass to detect functions
+  const alertFunctions = useMemo(() => ({
     isUserEnabledForBox,
     isUserEnabledForFocus,
     isUserEnabledForVoice,
     isUserEnabledForRoi,
     getUserOnMove
-  };
+  }), [isUserEnabledForBox, isUserEnabledForFocus, isUserEnabledForVoice, isUserEnabledForRoi, getUserOnMove]);
+
+  // Memoized switch change handler
+  const handleSwitchChange = useCallback((checked) => {
+    if (checked) {
+      // Activate this example and deactivate others
+      setActiveExampleId(id);
+      setModelWorking(true);
+    } else {
+      // Deactivate this example
+      setActiveExampleId(null);
+      setModelWorking(false);
+    }
+  }, [id, setActiveExampleId]);
+
+  // Memoized video click handler
+  const handleVideoClick = useCallback(() => {
+    if (videoRef.current) {
+      videoRef.current.play();
+    }
+  }, []);
+
+  // Memoized video ended handler
+  const handleVideoEnded = useCallback(() => {
+    setModelWorking(false);
+    if (activeExampleId === id) {
+      setActiveExampleId(null);
+    }
+  }, [activeExampleId, id, setActiveExampleId]);
+
+  // Memoized video styles
+  const videoStyles = useMemo(() => ({
+    width: "100%",
+    height: "auto",
+    objectFit: "cover",
+    borderRadius: "8px",
+  }), []);
+
+  // Memoized canvas styles
+  const canvasStyles = useMemo(() => ({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    borderRadius: "8px",
+  }), []);
 
   // Start detection if this example is active
   useEffect(() => {
@@ -54,7 +101,7 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
         getClassIdFromName
       );
     }
-  }, [modelWorking, model]);
+  }, [modelWorking, model, alertFunctions, sensitivity, voiceModes, getClassIdFromName]);
 
   // If another example becomes active, this one turns off
   useEffect(() => {
@@ -63,24 +110,6 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
     }
   }, [activeExampleId, id, modelWorking]);
 
-  const handleSwitchChange = (checked) => {
-    if (checked) {
-      // Activate this example and deactivate others
-      setActiveExampleId(id);
-      setModelWorking(true);
-    } else {
-      // Deactivate this example
-      setActiveExampleId(null);
-      setModelWorking(false);
-    }
-  };
-
-  const handleVideoClick = () => {
-    if (videoRef.current) {
-      videoRef.current.play();
-    }
-  };
-
   return (
     <>
       <div className="flex items-center justify-between p-2">
@@ -88,7 +117,7 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
         <Switch
           id="default"
           checked={modelWorking}
-          onCheckedChange={(checked) => handleSwitchChange(checked)}
+          onCheckedChange={handleSwitchChange}
         />
       </div>
       <div className="relative mb-12">
@@ -97,64 +126,33 @@ const ExampleItem = ({ id, activeExampleId, setActiveExampleId, name, model, vid
             muted
             playsInline
             webkit-playsinline="true"
-            style={{
-              width: "100%",
-              height: "auto",
-              objectFit: "cover",
-              borderRadius: "8px",
-            }}
+            style={videoStyles}
             ref={videoRef}
             src={videoSrc + '#t=0.0001'}
             onClick={handleVideoClick}
-            onEnded={() => {
-              setModelWorking(false);
-              if (activeExampleId === id) {
-                setActiveExampleId(null);
-              }
-            }}
+            onEnded={handleVideoEnded}
           />
           <canvas
             ref={canvasRef}
             width={model.inputShape[1]}
             height={model.inputShape[2]}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              pointerEvents: "none",
-              borderRadius: "8px",
-            }}
+            style={canvasStyles}
           />
         </div>
       </div>
-      {modelWorking && (
-        <div className="p-4 border rounded-md bg-background">
-          <div className="flex justify-between mt-2">
-            <span className="text-sm font-medium text-muted-foreground">FPS:</span>
-            <span className="text-sm text-muted-foreground">{performanceData.fps}</span>
-          </div>
-          <div className="flex justify-between mt-2">
-            <span className="text-sm font-medium text-muted-foreground">Frame Runtime:</span>
-            <span className="text-sm text-muted-foreground">{performanceData.frame_runtime} ms</span>
-          </div>
+
+      <div className="mt-10 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg">
+        <div className="text-lg font-semibold mb-2">Performance Data:</div>
+        <div className="space-y-1 text-sm">
+          <div>FPS: {performanceData.fps}</div>
+          <div>Frame Runtime: {performanceData.frame_runtime}ms</div>
+          <div>Global Frame Runtime: {performanceData.global_frame_runtime}ms</div>
         </div>
-      )}
-      {performanceData.global_frame_runtime > 0 && !modelWorking && (
-        <div className="p-4 border rounded-md bg-background">
-          <div className="flex justify-between mt-2">
-            <span className="text-sm font-medium text-muted-foreground">Mean FPS:</span>
-            <span className="text-sm text-muted-foreground">{(1000/performanceData.global_frame_runtime).toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between mt-2">
-            <span className="text-sm font-medium text-muted-foreground">Mean Frame Runtime:</span>
-            <span className="text-sm text-muted-foreground">{performanceData.global_frame_runtime} ms</span>
-          </div>
-        </div>
-      )}
+      </div>
     </>
   );
-};
+});
+
+ExampleItem.displayName = 'ExampleItem';
 
 export default ExampleItem;

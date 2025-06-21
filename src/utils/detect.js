@@ -44,6 +44,16 @@ const preprocess = (source, modelWidth, modelHeight) => {
   return [input, xRatio, yRatio];
 };
 
+// Performance optimization: Cache canvas context and reduce lookup calls
+let canvasContextCache = new WeakMap();
+
+const getCanvasContext = (canvasRef) => {
+  if (!canvasContextCache.has(canvasRef)) {
+    canvasContextCache.set(canvasRef, canvasRef.getContext("2d"));
+  }
+  return canvasContextCache.get(canvasRef);
+};
+
 /**
  * renderROIs draws ROI polygons (from the roiMap) on the given canvas.
  * Only draws ROI areas that have at least one class with ROI enabled.
@@ -59,7 +69,7 @@ function renderROIs(
     return;
   }
 
-  const ctx = canvasRef.getContext("2d");
+  const ctx = getCanvasContext(canvasRef); // Use cached context
 
   // Cache the active ROI areas to avoid recalculating every frame
   // Only recalculate if we haven't cached this combination before
@@ -81,6 +91,9 @@ function renderROIs(
 
   const activeRoiAreas = renderROIs._cache;
 
+  // Performance optimization: Batch canvas operations
+  ctx.save();
+
   // Only draw ROI areas that have at least one enabled class
   Object.entries(roiMap).forEach(([roiType, roiData]) => {
     if (!activeRoiAreas.has(roiType)) {
@@ -89,8 +102,6 @@ function renderROIs(
 
     const roi = roiData;
     if (!roi || !roi.points || roi.points.length < 3) return;
-
-    ctx.save();
     
     // Fill ROI area with transparent white
     ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
@@ -115,37 +126,35 @@ function renderROIs(
     ctx.closePath();
     ctx.stroke();
 
-    // Calculate center position for ROI label
-    const minX = Math.min(...pts.map(p => p.x));
-    const maxX = Math.max(...pts.map(p => p.x));
-    const minY = Math.min(...pts.map(p => p.y));
-    const maxY = Math.max(...pts.map(p => p.y));
-    const centerX = (minX + maxX) / 2;
+    // Calculate center position for ROI label (optimized calculation)
+    const bounds = pts.reduce((acc, p) => ({
+      minX: Math.min(acc.minX, p.x),
+      maxX: Math.max(acc.maxX, p.x),
+      minY: Math.min(acc.minY, p.y),
+      maxY: Math.max(acc.maxY, p.y)
+    }), { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+    
+    const centerX = (bounds.minX + bounds.maxX) / 2;
     
     // Draw ROI label with white text and semi-transparent background
-    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
     ctx.font = "bold 12px Arial";
     const textMetrics = ctx.measureText(roiType);
     const textWidth = textMetrics.width;
-    const textHeight = 16;
     
     // Position based on ROI type
-    let bgY, textY;
+    let textY;
     if (roiType === "topScreen") {
-      // Bottom middle for topScreen
-      bgY = maxY - textHeight - 5;
-      textY = bgY + 3; // Position text inside the background rectangle
+      textY = bounds.maxY - 8; // Bottom middle for topScreen
     } else {
-      // Top middle for other ROIs
-      bgY = minY + 5;
-      textY = bgY + 3; // Position text inside the background rectangle
+      textY = bounds.minY + 17; // Top middle for other ROIs
     }
     
-    // Center the text horizontally (no background)
+    // Center the text horizontally (no background for better performance)
     ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
     ctx.fillText(roiType, centerX - textWidth / 2, textY);
-    ctx.restore();
   });
+
+  ctx.restore();
 }
 
 /**
@@ -189,8 +198,6 @@ export const detect = async (
 
     const inferenceTime = (inferenceEndTime - inferenceStartTime).toFixed(2);
 
-    // Detection logging removed for cleaner console output
-
     const transRes = res.transpose([0, 2, 1]);
     const boxes = tf.tidy(() => {
       const w = transRes.slice([0, 0, 2], [-1, -1, 1]);
@@ -220,8 +227,11 @@ export const detect = async (
     const scores_data = scores.gather(nms, 0).dataSync();
     const classes_data = classes.gather(nms, 0).dataSync();
 
-    const ctx = canvasRef.getContext("2d");
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); // נקה את הקנבס
+    const ctx = getCanvasContext(canvasRef); // Use cached context
+    
+    // Performance optimization: Single clear operation
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    
     // 2) overlay ROIs
     renderROIs(
       canvasRef,
@@ -257,13 +267,19 @@ export const detect = async (
       );
     }
 
-    // clean up
-    tf.dispose([res, transRes, boxes, scores, classes, nms]);
+    // Clean up tensors
+    input.dispose();
+    res.dispose();
+    transRes.dispose();
+    boxes.dispose();
+    scores.dispose();
+    classes.dispose();
+    nms.dispose();
   } catch (error) {
-    console.error("Error during detection:", error);
+    console.error("Detection error:", error);
   } finally {
-    callback();
     tf.engine().endScope();
+    callback();
   }
 };
 
