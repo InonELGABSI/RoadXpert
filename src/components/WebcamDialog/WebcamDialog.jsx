@@ -130,53 +130,40 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     };
   }, [isMovementTrackingEnabled, isUserOnMove]);
 
-  // Force re-render when camera view mode changes or video dimensions change
+  // Update canvas overlay when video or view mode changes
   useEffect(() => {
-    const handleResize = () => {
-      // Force a re-render to recalculate canvas styles for any mode
+    const updateCanvasOverlay = () => {
       if (WebcamRef.current) {
         const newStyles = getCanvasStyles();
         Object.assign(WebcamRef.current.style, newStyles);
       }
     };
 
-    const handleVideoResize = () => {
-      if (cameraRef.current && WebcamRef.current) {
-        // Wait a bit for video dimensions to be available
-        setTimeout(() => {
-          const newStyles = getCanvasStyles();
-          Object.assign(WebcamRef.current.style, newStyles);
-        }, 100);
-      }
+    const handleResize = () => {
+      // Update canvas overlay on window resize
+      setTimeout(updateCanvasOverlay, 50);
     };
 
-    // Listen for window resize
+    const handleVideoLoad = () => {
+      // Update canvas overlay when video metadata loads
+      setTimeout(updateCanvasOverlay, 100);
+    };
+
+    // Initial update
+    updateCanvasOverlay();
+
+    // Listen for changes
     window.addEventListener('resize', handleResize);
-    
-    // Listen for video metadata loaded (when video dimensions become available)
     if (cameraRef.current) {
-      cameraRef.current.addEventListener('loadedmetadata', handleVideoResize);
-      cameraRef.current.addEventListener('resize', handleVideoResize);
+      cameraRef.current.addEventListener('loadedmetadata', handleVideoLoad);
     }
 
     return () => {
       window.removeEventListener('resize', handleResize);
       if (cameraRef.current) {
-        cameraRef.current.removeEventListener('loadedmetadata', handleVideoResize);
-        cameraRef.current.removeEventListener('resize', handleVideoResize);
+        cameraRef.current.removeEventListener('loadedmetadata', handleVideoLoad);
       }
     };
-  }, [cameraViewMode]);
-
-  // Force canvas style recalculation when camera view mode changes
-  useEffect(() => {
-    if (WebcamRef.current && cameraRef.current) {
-      // Wait a bit to ensure video is properly rendered in new mode
-      setTimeout(() => {
-        const newStyles = getCanvasStyles();
-        Object.assign(WebcamRef.current.style, newStyles);
-      }, 150);
-    }
   }, [cameraViewMode]);
 
   // Get video and canvas styles based on view mode
@@ -195,59 +182,92 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     } else {
       return {
         ...baseStyles,
-        width: "100%",
         height: "100%",
+        width: "auto",
         objectFit: "cover",
       };
     }
   };
 
   const getCanvasStyles = () => {
-    // Get video and screen dimensions
     const video = cameraRef.current;
-    const containerWidth = window.innerWidth;
-    const containerHeight = window.innerHeight;
-
-    // Fallback if video is not ready, returning only positioning styles
-    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+    
+    // Fallback styles if video is not ready
+    if (!video) {
       return {
         position: "absolute",
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
         pointerEvents: "none",
+        display: "none", // Hide canvas until video is ready
       };
     }
 
-
     if (cameraViewMode === 'contain') {
-        // 2. Get the max video dimension
-        const maxVideoDimension = Math.max(video.clientWidth, video.clientHeight);
-    
-        // 3. Cap it at the screen height to get the final size
-        const canvasSize = Math.min(maxVideoDimension, containerHeight);
-    
-        // --- Return the final, clean styles ---
+      // For contain mode, use the video element's actual dimensions
+      const videoRect = video.getBoundingClientRect();
+      const containerRect = video.parentElement.getBoundingClientRect();
+      
+      const left = videoRect.left - containerRect.left;
+      const top = videoRect.top - containerRect.top;
+      
+      return {
+        position: "absolute",
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${videoRect.width}px`,
+        height: `${videoRect.height}px`,
+        pointerEvents: "none",
+        backgroundColor: "transparent",
+      };
+    } else {
+      // For cover mode, calculate the actual rendered video content dimensions
+      const videoWidth = video.videoWidth;
+      const videoHeight = video.videoHeight;
+      const containerRect = video.parentElement.getBoundingClientRect();
+      
+      if (!videoWidth || !videoHeight) {
+        // Fallback if video dimensions aren't available yet
         return {
           position: "absolute",
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: `${canvasSize}px`,
-          height: `${canvasSize}px`,
+          width: `${containerRect.width}px`,
+          height: `${containerRect.height}px`,
           pointerEvents: "none",
+          backgroundColor: "transparent",
         };
-    }else{
+      }
+      
+      // Calculate aspect ratios
+      const videoAspectRatio = videoWidth / videoHeight;
+      const containerAspectRatio = containerRect.width / containerRect.height;
+      
+      let renderedWidth, renderedHeight;
+      
+      if (videoAspectRatio > containerAspectRatio) {
+        // Video is wider than container - height fills container, width overflows
+        renderedHeight = containerRect.height;
+        renderedWidth = containerRect.height * videoAspectRatio;
+      } else {
+        // Video is taller than container - width fills container, height overflows
+        renderedWidth = containerRect.width;
+        renderedHeight = containerRect.width / videoAspectRatio;
+      }
+      
       return {
         position: "absolute",
         top: "50%",
         left: "50%",
-        height: "100%",
         transform: "translate(-50%, -50%)",
+        width: `${renderedWidth}px`,
+        height: `${renderedHeight}px`,
         pointerEvents: "none",
+        backgroundColor: "transparent",
       };
     }
-
   };
 
   return (
