@@ -149,22 +149,59 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
       setTimeout(updateCanvasOverlay, 100);
     };
 
-    // Initial update
-    updateCanvasOverlay();
+    const handleVideoPlay = () => {
+      // Update canvas overlay when video starts playing
+      setTimeout(updateCanvasOverlay, 150);
+    };
+
+    // Initial update with delay to ensure video is ready
+    setTimeout(updateCanvasOverlay, 200);
 
     // Listen for changes
     window.addEventListener('resize', handleResize);
     if (cameraRef.current) {
       cameraRef.current.addEventListener('loadedmetadata', handleVideoLoad);
+      cameraRef.current.addEventListener('play', handleVideoPlay);
+      cameraRef.current.addEventListener('canplay', handleVideoLoad);
     }
 
     return () => {
       window.removeEventListener('resize', handleResize);
       if (cameraRef.current) {
         cameraRef.current.removeEventListener('loadedmetadata', handleVideoLoad);
+        cameraRef.current.removeEventListener('play', handleVideoPlay);
+        cameraRef.current.removeEventListener('canplay', handleVideoLoad);
       }
     };
-  }, [cameraViewMode]);
+  }, [cameraViewMode, model.net]); // Add model.net as dependency
+
+  // Additional effect to update canvas when video is ready
+  useEffect(() => {
+    const updateCanvasWhenReady = () => {
+      if (WebcamRef.current && cameraRef.current && cameraRef.current.videoWidth > 0) {
+        const newStyles = getCanvasStyles();
+        Object.assign(WebcamRef.current.style, newStyles);
+      }
+    };
+
+    // Check periodically if video is ready during initial load
+    const checkInterval = setInterval(() => {
+      if (cameraRef.current && cameraRef.current.videoWidth > 0) {
+        updateCanvasWhenReady();
+        clearInterval(checkInterval);
+      }
+    }, 100);
+
+    // Clear interval after 5 seconds to avoid infinite checking
+    const timeoutId = setTimeout(() => {
+      clearInterval(checkInterval);
+    }, 5000);
+
+    return () => {
+      clearInterval(checkInterval);
+      clearTimeout(timeoutId);
+    };
+  }, [open]); // Run when dialog opens
 
   // Get video and canvas styles based on view mode
   const getVideoStyles = () => {
