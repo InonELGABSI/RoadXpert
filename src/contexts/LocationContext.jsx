@@ -34,7 +34,6 @@ export const LocationProvider = ({ children }) => {
   const SPEED_THRESHOLD = 5; // km/h threshold to consider "moving"
   const SPEED_HISTORY_SIZE = 8; // More readings for better smoothing
   const ACCURACY_THRESHOLD = 100; // Accept readings up to 100m accuracy (more lenient)
-  const DEV_FIXED_SPEED = 6; 
 
   // Add a state to track the last GPS data for retriggering updates
   const lastGpsDataRef = useRef(null);
@@ -178,13 +177,6 @@ export const LocationProvider = ({ children }) => {
 
   // GPS position handler with accuracy filtering
   const handlePositionUpdate = useCallback((position) => {
-    if (DEV_FIXED_SPEED != null) {
-      const moving = DEV_FIXED_SPEED > SPEED_THRESHOLD;
-      setCurrentSpeed(DEV_FIXED_SPEED);
-      setIsUserOnMove(moving);
-      startSpeedChipRetry(DEV_FIXED_SPEED, moving); // optional: keeps the chip in sync
-      return;
-    }
     
     const now = Date.now();
     
