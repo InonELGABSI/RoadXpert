@@ -3,19 +3,18 @@ import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { useRuntime } from "@/contexts/RuntimeContext";
-import { useLocation } from "@/contexts/LocationContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
-import * as tf from "@tensorflow/tfjs";
 
 const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   const [open, setOpen] = useState(true);
   const [cameraViewMode, setCameraViewMode] = useState('contain'); // 'contain' or 'cover'
-  const webcam = new Webcam();
+  
+  const webcamRef = useRef(new Webcam());
   const WebcamRef = useRef(null);
   const detectionActiveRef = useRef(true);
+  
   const { runtime } = useRuntime(); // Get runtime context
-  const { isMovementTrackingEnabled, isUserOnMove } = useLocation(); // Get movement state
   
   // Performance optimization: Reduce canvas update frequency
   const lastUpdateRef = useRef(0);
@@ -80,17 +79,12 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         model,
         WebcamRef.current,
         detectionActiveRef,
-        (fps) => {
-          // Safe FPS callback that checks if the global function exists
-          if (window.updateVideoFps && typeof window.updateVideoFps === 'function') {
-            window.updateVideoFps(fps);
-          }
-        },
+        (fps) => window.updateVideoFps?.(fps),
         alertFunctions,
         sensitivity,
-        maxFps, // Add FPS limiting
-        voiceModes, // Pass voice modes
-        getClassIdFromName // Pass getClassIdFromName function
+        maxFps,
+        voiceModes, 
+        getClassIdFromName 
       );
     }
   }, [cameraRef, model, alertFunctions, sensitivity, voiceModes, getClassIdFromName, getCurrentFpsLimit]);
@@ -101,19 +95,15 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      const timer = setTimeout(() => {
-        if (cameraRef.current) {
-          webcam.open(cameraRef.current);
-        }
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      if (cameraRef.current) {
-        webcam.close(cameraRef.current);
-      }
+    if (!open) {
+      cameraRef.current && webcamRef.current.close(cameraRef.current);
+      return;
     }
-  }, [open, cameraRef, webcam]);
+    const t = setTimeout(() => {
+      cameraRef.current && webcamRef.current.open(cameraRef.current);
+    }, 100);
+    return () => clearTimeout(t);
+  }, [open, cameraRef]);
 
   // Restart detection when model/runtime changes
   useEffect(() => {
@@ -125,14 +115,6 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
     }
   }, [model.net, runtime, open, restartDetection]);
 
-  // Update movement tracking state when state changes
-  useEffect(() => {
-    // Update global state for any components that need it
-    window.movementTrackingState = {
-      enabled: isMovementTrackingEnabled,
-      isMoving: isUserOnMove
-    };
-  }, [isMovementTrackingEnabled, isUserOnMove]);
 
   // Optimized canvas positioning with throttling
   const updateCanvasPosition = useCallback(() => {
@@ -189,29 +171,13 @@ const WebcamDialog = ({ cameraRef, model, canvasRef }) => {
         cameraRef.current.removeEventListener('playing', handleVideoReady);
       }
     };
-  }, [cameraViewMode, open, updateCanvasPosition, debouncedUpdateCanvas]);
+  }, [cameraViewMode, open, updateCanvasPosition, debouncedUpdateCanvas, cameraRef]);
 
-  // Memoized video styles to prevent re-creation
   const videoStyles = useMemo(() => {
-    const baseStyles = {
-      pointerEvents: "none",
-      backgroundColor: "transparent",
-    };
-
-    if (cameraViewMode === 'contain') {
-      return {
-        ...baseStyles,
-        width: "100%",
-        objectFit: "contain",
-      };
-    } else {
-      return {
-        ...baseStyles,
-        height: "100%",
-        width: "auto",
-        objectFit: "cover",
-      };
-    }
+    const base = { pointerEvents: "none", backgroundColor: "transparent" };
+    return (cameraViewMode === 'contain')
+      ? { ...base, width: "100%", objectFit: "contain" }
+      : { ...base, height: "100%", width: "auto", objectFit: "cover" };
   }, [cameraViewMode]);
 
   // Optimized canvas styles calculation
