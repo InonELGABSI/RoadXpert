@@ -3,8 +3,6 @@ import { Route, Routes } from "react-router";
 import StartDriving from "@/pages/StartDriving/StartDriving";
 import CameraView from "@/pages/CameraView/CameraView";
 import Settings from "@/pages/Settings/Settings";
-import AlertManagement from "@/pages/Settings/AlertManagement";
-
 const Router = () => {
   return (
     <Routes>
