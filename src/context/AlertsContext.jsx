@@ -1,6 +1,6 @@
 import React, { createContext, useState, useCallback, useEffect, useMemo } from "react";
 import { setFocusDuration as updateTimeoutManagerFocusDuration, setGlobalAlertTimeout } from "@/alerts/timeoutManager";
-import { useLocation } from "@/contexts/LocationContext";
+import { useLocation } from "@/context/LocationContext";
 
 // Detection classes data
 export const detectionClasses = [

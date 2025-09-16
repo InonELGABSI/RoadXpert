@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { useRuntime } from '@/contexts/RuntimeContext';
+import { useRuntime } from '@/context/RuntimeContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Cpu, Zap, Loader2, Activity, Monitor } from 'lucide-react';
 import * as tf from '@tensorflow/tfjs';

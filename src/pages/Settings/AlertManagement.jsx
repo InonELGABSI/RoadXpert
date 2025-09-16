@@ -1,6 +1,6 @@
 import { useAlerts } from "@/hooks/useAlerts.js";
 import { detectionClasses, alertTypes } from "@/context/AlertsContext.jsx";
-import { useRuntime } from "@/contexts/RuntimeContext.jsx";
+import { useRuntime } from "@/context/RuntimeContext.jsx";
 import { stopAllDetection } from "@/utils/detect";
 import { VoiceModeSelector } from "@/components/ui/VoiceModeSelector";
 import { classToRoiTypeMap } from "@/alerts/roiMap";
@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import * as tf from "@tensorflow/tfjs";
 import { useState, useEffect, useMemo } from "react";
-import { useLocation } from "@/contexts/LocationContext";
+import { useLocation } from "@/context/LocationContext";
 import {
   Tooltip,
   TooltipContent,

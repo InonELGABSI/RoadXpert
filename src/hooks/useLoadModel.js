@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import * as tf from "@tensorflow/tfjs";
 import "@tensorflow/tfjs-backend-webgl";
 import "@tensorflow/tfjs-backend-wasm";
-import { useRuntime } from "@/contexts/RuntimeContext";
+import { useRuntime } from "@/context/RuntimeContext";
 
 const useLoadModel = (initialModelName = "roadxpert_x1") => {
   // ניהול שם המודל בנפרד, כך שתוכל לעדכן אותו (למשל, מ־SelectModel)

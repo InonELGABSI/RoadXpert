@@ -50,7 +50,7 @@ Simple steps to run, build, and use the PWA.
 ## Detection flow
 
 1) Backend init
-- File: `src/contexts/RuntimeContext.jsx`
+- File: `src/context/RuntimeContext.jsx`
 - Chooses TensorFlow.js backend (WASM CPU by default; WebGL GPU optional). Switching backends stops detection and reloads the model.
 
 2) Load model
@@ -84,7 +84,7 @@ Simple steps to run, build, and use the PWA.
 
 8) Alerts, sensitivity, movement
 - Context: `src/context/AlertsContext.jsx` manages which classes/alerts are enabled, sensitivity (confidence), ROI visibility, focus duration, voice modes.
-- Movement: `src/contexts/LocationContext.jsx` provides “user on the move” to allow focus/voice modes only when moving.
+- Movement: `src/context/LocationContext.jsx` provides “user on the move” to allow focus/voice modes only when moving.
 
 Labels
 - Loaded once per model: `/<modelName>_web_model/labels.json` in `getLabels()` inside `src/utils/detect.js`.

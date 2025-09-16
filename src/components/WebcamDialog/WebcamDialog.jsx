@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { Webcam } from "@/utils/webcam";
 import { detectVideo } from "@/utils/detect";
 import { useAlerts } from "@/hooks/useAlerts.js";
-import { useRuntime } from "@/contexts/RuntimeContext";
+import { useRuntime } from "@/context/RuntimeContext";
 import TopBar from "./TopBar/TopBar";
 import ButtomBar from "./BottomBar/BottomBar";
 

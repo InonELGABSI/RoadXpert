@@ -1,4 +1,4 @@
-import { useRuntime } from "@/contexts/RuntimeContext.jsx";
+import { useRuntime } from "@/context/RuntimeContext.jsx";
 import {
   CardContent,
   CardDescription,

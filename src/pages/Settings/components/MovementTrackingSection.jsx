@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Car, ChevronDown, ChevronUp } from "lucide-react";
-import { useLocation } from "@/contexts/LocationContext";
+import { useLocation } from "@/context/LocationContext";
 
 export default function MovementTrackingSection({
   collapsedSections,
