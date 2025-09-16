@@ -131,14 +131,7 @@ Labels
   - Final merged dataset resized to **640×640** with letterbox padding.  
   - Split: **80% train / 20% val**.  
   - Classes (10 total):  
-    `person, car, motorcycle, bicycle, truck, bus, traffic light red, traffic light green, traffic light na, pothole`    
-
-- **Training setup**:  
-  - Framework: Ultralytics YOLOv11n (PyTorch 2.x)  
-  - Hardware: Google Colab (Tesla T4 GPU)  
-  - Stage 1 (head training): 50 epochs, freeze=10, batch=64, lr=0.01  
-  - Stage 2 (fine-tuning): 50 epochs, freeze=0, batch=64, lr=0.001  
-  - Augmentations: RandAugment, mosaic=1.0, mixup=0.2, HSV jitter (h=0.015, s=0.7, v=0.4)    
+    `person, car, motorcycle, bicycle, truck, bus, traffic light red, traffic light green, traffic light na, pothole`      
 
 - **Final validation results** (best fine-tune checkpoint):  
   - **Precision**: 0.732  
